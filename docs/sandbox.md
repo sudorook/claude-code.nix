@@ -1,0 +1,246 @@
+# Sandboxing
+
+The `sandbox` block described here is in `managed-settings.json`.
+
+**Claude Code sandboxes only Bash.** Language servers are spawned outside its
+bubblewrap sandbox; this module gives each one a sandbox of its own instead —
+see [Language-server sandbox](language-servers.md#language-server-sandbox). Hooks are not sandboxed by either.
+Everything in this section concerns Bash-invoked tools only.
+
+Bash runs inside a bubblewrap sandbox. Note that the sandbox treats reads and
+writes asymmetrically by default:
+
+- **Writes** are default-deny with an allowlist: the working directory and
+  the scratchpad root. This is on by default.
+- **Reads** are default-_allow_ with only a small denylist, built from the
+  `Read(...)` deny rules in the [permission policy](permissions.md). `sandbox.enabled` alone does **not** confine
+  reads to the project — a read-only command like `cat /etc/os-release`
+  succeeds, because "read-only shell commands run without asking" is scoped
+  to the _command_, not the path.
+
+`sandbox.filesystem` inverts the read default: `denyRead: ["/"]` blocks the
+whole filesystem, and `allowRead` re-opens only what's load-bearing —
+`.` (the working directory), `//nix/store` (every binary and library you
+execute lives there), `//nix/var/nix/profiles`, `//tmp/claude-*` (the
+scratchpad root), `~/.gitconfig` and `~/.config/git`, and `//bin` plus
+`//usr/bin`.
+
+Claude Code adds `~/.claude` to the readable set on its own. That would expose
+every other project's transcripts, prompt history, paste cache and backups, so
+`denyRead` also lists `~/.claude/projects`, `history.jsonl`, `paste-cache`,
+`backups`, `ssh`, `sessions` and `telemetry`. `shell-snapshots` and
+`session-env` must stay readable: Bash sources them on startup.
+
+The wrapper also write-protects the current project's `.git/hooks`,
+`.git/config`, `config.worktree`, any in-tree `core.hooksPath` and `.envrc`.
+All of these run code _outside_ the sandbox later — a hook or
+`core.fsmonitor` on your next `git` command, `.envrc` on `cd` (direnv's
+`allow` check limits that one). `git add`/`commit` are unaffected; they only
+write objects and the index.
+
+This can't live in `settings.json`. Tested on 2.1.331, `sandbox.filesystem.denyWrite`
+honours only exact absolute (`//…`) or `~/` paths: relative paths (`./.envrc`,
+`.envrc`) and globs (`*`, `**`) are silently ignored. It also only protects
+paths that already exist, since the sandbox enforces it by mounting the path
+read-only. So `claude-sandbox-guard` computes the exact paths from `$PWD` at
+launch and passes them with `--settings`. It creates an empty `.git/hooks` if
+a clone lacks one, so there is something to protect. A missing `.envrc`
+stays unprotected. Paths are fixed at launch: a repo Claude creates or `cd`s
+into mid-session is not covered.
+
+When launched inside a git repo, Claude Code also mounts much of `.git`
+read-only itself (`hooks`, `config`, `info`, `worktrees`, …; see
+`/proc/self/mountinfo` from Bash), so for a plain repo the guard overlaps it.
+The guard is what covers `.envrc` (verified: Claude Code's built-in rules leave
+it writable) and an in-tree `core.hooksPath`.
+
+Shared hooks (`core.hooksPath` pointing at one hooks repo used by many):
+
+- **Absolute path outside the project** — nothing to do. Bash can only write
+  the project and the scratchpad, and the config naming the path
+  (`.git/config`, `~/.gitconfig`) is not writable either.
+- **Claude launched inside the shared hooks repo** — the whole repo is
+  read-only to Bash, deliberately: hooks there run unsandboxed in every repo
+  that uses them. Edits still work through the Edit tool, which asks.
+- **In-tree symlink to the shared repo** (`.githooks -> ~/hooks`) — cannot be
+  protected: the link sits in a writable directory, so Bash could replace it
+  with a real directory. `claude` prints a warning at launch; set
+  `core.hooksPath` to the absolute target instead.
+- **In-tree path that doesn't exist yet** — created empty at launch so it can
+  be protected, like `.git/hooks`.
+
+The Nix daemon socket is deliberately not granted. On Linux the sandbox blocks
+Unix-socket creation outright, so `sandbox.network.allowUnixSockets` has no
+effect, and if it did, the daemon would be an escape: builds can reach the
+network and write the store. `nix-instantiate --eval` works; `nix-build` and
+`nix-shell` belong outside Claude.
+
+**`/run/current-system` cannot be used inside the sandbox.** NixOS's `PATH`
+finds coreutils through `/run/current-system/sw/bin`, but neither grant works:
+`//run/current-system/sw` goes _through_ a symlink, so bubblewrap fails every
+Bash command with `Can't mount on symlink destination`; and
+`//run/current-system` is accepted but leaves the path absent. Two things
+replace it:
+
+- The wrapper in `default.nix` sets `CLAUDE_CODE_SHELL` to a store path
+  (option `programs.claude-code.shell`, default `${pkgs.zsh}/bin/zsh`).
+  Claude otherwise runs Bash commands in `$SHELL`,
+  `/run/current-system/sw/bin/zsh`, and every command fails with
+  `execvp … No such file or directory`. An `env` entry in `settings.json` also
+  works but only takes effect after a restart; the wrapper is set before Claude
+  starts.
+- The wrapper in `default.nix` appends
+  `/nix/var/nix/profiles/system/sw/bin` to `PATH`. It's the same store path as
+  `/run/current-system/sw/bin`, reached through `//nix/var/nix/profiles`.
+
+`//bin` and `//usr/bin` are needed and nearly free. On NixOS both are symlinks into
+`/nix/store`, which `allowRead` already grants in full, so they add no newly
+reachable content — they make the existing grant _usable_ by glibc's
+`system()`/`popen()` and by `#!/usr/bin/env` shebangs. Without them R is
+broken: `utils` loads via
+`system(paste(which, shQuote(names[i])), intern = TRUE)`, so
+`requireNamespace("lintr")` returns `FALSE` even though the package is
+installed. `make`, `bear`, `scan-build` and `gdb`'s `run` (which defaults to
+`startup-with-shell on`) fail for the same reason.
+
+There is still no carve-out for `/etc` — verified empty inside the sandbox, and
+since all network egress is blocked, the usual TLS-certificate and DNS
+carve-outs would protect capabilities that cannot be exercised anyway.
+
+**`/proc` is a different story than this file previously claimed.** bubblewrap
+mounts a fresh procfs into the namespace regardless of `sandbox.filesystem`, so
+`/proc` is fully populated and `ptrace` works — `strace -c -f true` returns a
+complete syscall summary. That is why `gdb` and `lldb` are shipped: they can
+debug programs they spawn inside the sandbox. Two practical notes:
+`coredumpctl` is useless because `/var/lib/systemd/coredump` is invisible, so
+use `ulimit -c unlimited` and let the core land in the working directory; and
+the `Bash(*/proc/*/environ*)` deny rule still applies to command strings, so
+environment dumps remain blocked.
+
+**Mind the leading slashes.** `sandbox.filesystem` paths follow the same
+convention as permission rules: `//path` is absolute, while a single
+`/path` resolves _relative to the settings file's directory_ — so in
+`~/.claude/settings.json`, `/nix/store` would mean
+`~/.claude/nix/store`. Getting this wrong fails silently: the policy loads,
+grants nothing useful, and leaves reads wide open. The docs conflict on how bare `.`
+resolves (working directory at runtime vs. the settings file's directory),
+but the configuration above is verified to behave correctly: the working
+directory is readable and sibling projects are not, so one global config
+does follow you into any project. There is no documented token for "project
+root" in user-level settings.
+
+Verify after any change here — the policy is computed at session start, so
+it needs a restart, and a silent failure looks exactly like success:
+
+```sh
+cat /etc/os-release   # expect: No such file or directory
+cat README.md         # expect: works (project readable)
+ls /nix/store         # expect: works (toolchain intact)
+command -v cat        # expect: /nix/var/nix/profiles/system/sw/bin/cat
+ls ~/.claude/projects # expect: No such file or directory
+touch .git/config     # in a git repo; expect: Read-only file system
+/bin/sh -c 'echo ok'  # expect: ok   (proves //bin/sh landed)
+ls /proc/self         # expect: works
+Rscript --vanilla -e 'cat(requireNamespace("lintr", quietly=TRUE), "\n")'
+                      # expect: TRUE (FALSE means //bin/sh is missing)
+```
+
+That last line is the single best signal: it returns `FALSE` without `//bin/sh`
+and `TRUE` with it.
+
+## What cannot work in the sandbox
+
+Writes are confined to the working directory and the scratchpad, and there is
+no network at all, so these fail by design — don't retry them.
+
+"No network" is `sandbox.network.strictAllowlist: true` with an empty
+`allowedDomains`. Without `strictAllowlist`, a Bash command reaching an
+unlisted host makes Claude Code _ask_ you, per host; with it, the request is
+refused outright — stricter and one prompt fewer. It is only honoured from
+user, managed or `--settings` settings, and while it is on, `allowedDomains`
+entries from a repo's `.claude/settings.json` are ignored, so a cloned project
+can't open the network either. In-process tools (WebFetch, WebSearch) are not
+affected. The failures look like this:
+
+`npm install`/`ci`, `yarn`, `pnpm install`, `bundle install`, `gem install`,
+`cargo fetch`/`add`/`install`/`update`, `pip install`, `uv sync`, every
+`gh`/`glab` subcommand, `trivy` (vulnerability DB download),
+`semgrep --config auto` (rule registry), `zizmor` without `--offline`, and
+`claude plugin install` from a remote marketplace. Run those outside the
+sandbox.
+
+### Allowing package downloads later
+
+Network access is off on purpose. If running installs yourself becomes a
+nuisance, allow only the package sites you need:
+
+1. Add them to `sandbox.network.allowedDomains` in `managed-settings.json`, and
+   to the same list in `settings.json` to keep the two in step:
+
+   ```json
+   "allowedDomains": ["registry.npmjs.org"]
+   ```
+
+   | Language | Sites                                 |
+   | -------- | ------------------------------------- |
+   | npm      | `registry.npmjs.org`                  |
+   | Python   | `pypi.org`, `files.pythonhosted.org`  |
+   | Rust     | `index.crates.io`, `static.crates.io` |
+   | Ruby     | `rubygems.org`, `index.rubygems.org`  |
+   | Go       | `proxy.golang.org`, `sum.golang.org`  |
+
+   Leave `strictAllowlist` on, so every other site stays blocked.
+
+2. Run `nixos-rebuild switch`, copy `settings.json` to `~/.claude/`, and restart
+   Claude.
+3. Ask Claude to install a small package to check it. This setup hasn't been
+   tested with any site allowed.
+
+Install into the project (`node_modules`, `.venv`). Bash's home folder is
+temporary, so anything saved in `~/.cargo`, `~/go` or similar is gone by the next
+command; for those, use `cargo vendor` or `go mod vendor`.
+
+The tradeoff: every project's Bash commands can then reach those sites, and
+malicious code could use one to send project contents out. Avoid general-purpose
+sites such as `github.com`, where that is easier. To undo it, empty both lists,
+then repeat step 2.
+
+### Not bugs
+
+Two behaviours that look like bugs but aren't:
+
+- **Blocked paths report `No such file or directory`, not a permission
+  error.** Unlisted paths simply aren't mounted into the namespace, so they
+  appear absent. `ls` of a parent directory still succeeds but shows only
+  the mount points leading to the working directory — `~` lists a handful of
+  entries and `~/Projects` shows only the current project, with sibling
+  projects invisible rather than merely unreadable.
+- **Dotfiles appear in the working directory that aren't on disk.**
+  `ls -A` may list `.bashrc`, `.zshrc`, `.gitconfig`, `.mcp.json`,
+  `.vscode`, `.idea` and similar. These are zero-byte, unreadable
+  placeholders the sandbox binds over names that could leak config or
+  secrets. They are not real files — the `Read` tool, which runs in-process
+  and bypasses the sandbox, correctly reports them as nonexistent. The
+  practical consequence: if this repo ever gains a real `.mcp.json` or
+  `.vscode/`, Bash won't be able to read it, though `Read` will.
+
+Globs are supported, which is why the scratchpad grant is `//tmp/claude-*`
+rather than a hardcoded uid — the real root is uid-suffixed
+(`/tmp/claude-1000`). Beneath it each session gets its own directory:
+`/tmp/claude-<uid>/<sanitized-project-path>/<session-id>/scratchpad`, so
+concurrent sessions are already project- and session-isolated. The grant
+has to sit at the root because session ids are generated per run, so
+sessions _can_ read each other's scratchpads; nothing outside that root is
+readable. Note `/tmp` here is on-disk and swept by `systemd-tmpfiles` on
+the default ~10-day schedule, not a tmpfs — scratchpad contents outlive a
+reboot.
+
+`allowUnsandboxedCommands: false` disables the per-call
+`dangerouslyDisableSandbox` escape hatch. `failIfUnavailable: true` makes
+Claude Code fail loudly rather than silently running unsandboxed if `bwrap`
+can't start (e.g. unprivileged user namespaces disabled — check
+`sysctl kernel.unprivileged_userns_clone`).
+
+Because the sandbox policy is computed at session start, changes here need a
+restart. If a tool breaks after a change, add the narrowest `allowRead` path
+that fixes it rather than widening to a parent directory.
