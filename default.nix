@@ -145,6 +145,13 @@
     ci = [actionlint zizmor];
     container = [hadolint dockerfile-language-server]; # binary is docker-langserver
     repo = [typos gitleaks];
+    utils = [
+      poppler-utils # pdftoppm: Claude's Read tool needs it to show PDF pages
+      ast-grep
+      sqlite
+      yq-go
+      valgrind
+    ];
   };
 
   finalTools = cfg.tools ++ cfg.extraTools;

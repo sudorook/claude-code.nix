@@ -94,6 +94,7 @@ programs.claude-code.disabledToolSets = [ "debug" ];  # drop gdb + lldb
 | `ci`        | `actionlint`, `zizmor`                                                                                                  |
 | `container` | `hadolint`, `dockerfile-language-server` (binary: `docker-langserver`)                                                  |
 | `repo`      | `typos`, `gitleaks`                                                                                                     |
+| `utils`     | `poppler-utils` (Claude needs it to show PDF pages), `ast-grep`, `sqlite`, `yq-go`, `valgrind`                          |
 
 Deliberate omissions, each for a reason:
 
@@ -536,6 +537,44 @@ affected. The failures look like this:
 `semgrep --config auto` (rule registry), `zizmor` without `--offline`, and
 `claude plugin install` from a remote marketplace. Run those outside the
 sandbox.
+
+#### Allowing package downloads later
+
+Network access is off on purpose. If running installs yourself becomes a
+nuisance, allow only the package sites you need:
+
+1. Add them to `sandbox.network.allowedDomains` in `managed-settings.json`, and
+   to the same list in `settings.json` to keep the two in step:
+
+   ```json
+   "allowedDomains": ["registry.npmjs.org"]
+   ```
+
+   | Language | Sites                                 |
+   | -------- | ------------------------------------- |
+   | npm      | `registry.npmjs.org`                  |
+   | Python   | `pypi.org`, `files.pythonhosted.org`  |
+   | Rust     | `index.crates.io`, `static.crates.io` |
+   | Ruby     | `rubygems.org`, `index.rubygems.org`  |
+   | Go       | `proxy.golang.org`, `sum.golang.org`  |
+
+   Leave `strictAllowlist` on, so every other site stays blocked.
+
+2. Run `nixos-rebuild switch`, copy `settings.json` to `~/.claude/`, and restart
+   Claude.
+3. Ask Claude to install a small package to check it. This setup hasn't been
+   tested with any site allowed.
+
+Install into the project (`node_modules`, `.venv`). Bash's home folder is
+temporary, so anything saved in `~/.cargo`, `~/go` or similar is gone by the next
+command; for those, use `cargo vendor` or `go mod vendor`.
+
+The tradeoff: every project's Bash commands can then reach those sites, and
+malicious code could use one to send project contents out. Avoid general-purpose
+sites such as `github.com`, where that is easier. To undo it, empty both lists,
+then repeat step 2.
+
+#### Not bugs
 
 Two behaviours that look like bugs but aren't:
 
