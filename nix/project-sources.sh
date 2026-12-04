@@ -1,0 +1,52 @@
+#!@shell@
+# shellcheck shell=bash disable=SC2239,SC2123,SC2157
+# claude-project-sources: run by the wrapper before Claude starts. Prints
+# `--setting-sources user` when the project's own Claude settings must not load,
+# and nothing when they may.
+#
+# Managed settings outrank a repository's settings only where a managed value or
+# switch exists. Elsewhere the repository's value applies, and lists merge:
+# apiKeyHelper runs a command outside the sandbox, env can set PATH or BASH_ENV
+# for everything Claude starts, sandbox.* can add writable paths or excluded
+# commands. So only keys known to be harmless or neutralised by the policy are
+# accepted; any other key, including ones future versions add, rejects the
+# project's configuration as a whole. Unreadable or odd files reject it too.
+#
+# Checked once, at launch: settings that change later (git pull in another
+# terminal, /cd to another folder) are not re-checked.
+set -u
+PATH=@path@
+reject() {
+  echo "--setting-sources user"
+  exit 0
+}
+[ -z "@force@" ] || reject
+
+# Every directory from here up. ~/.claude/settings.json is the user's own file.
+dirs=()
+d=$(pwd -P) || reject
+home=$(realpath -- "$HOME") || reject
+while :; do
+  [ "$d" = "$home" ] || dirs+=("$d")
+  [ "$d" = / ] && break
+  d=$(dirname -- "$d")
+done
+# In a linked worktree, the main checkout's settings can apply as well.
+if c=$(git -c core.fsmonitor=false rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+  c=$(dirname -- "$c")
+  [ "$c" = "$home" ] || dirs+=("$c")
+fi
+
+for d in "${dirs[@]}"; do
+  for f in "$d/.claude/settings.json" "$d/.claude/settings.local.json"; do
+    [ -e "$f" ] || [ -L "$f" ] || continue
+    [ -f "$f" ] && [ -r "$f" ] || reject
+    [ -s "$f" ] || continue
+    jq -es 'length == 1 and (.[0] | type == "object"
+      and (keys - ["$schema", "permissions", "hooks", "enabledPlugins", "extraKnownMarketplaces",
+                   "model", "outputStyle", "language", "attribution", "includeCoAuthoredBy"] == [])
+      and ((.permissions // {}) | type == "object"
+           and (keys - ["allow", "ask", "deny", "defaultMode"] == [])))' "$f" >/dev/null 2>&1 || reject
+  done
+done
+exit 0

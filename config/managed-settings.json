@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "forceLoginMethod": "claudeai",
+  "allowManagedPermissionRulesOnly": true,
+  "allowManagedHooksOnly": true,
+  "enableAllProjectMcpServers": false,
+  "allowManagedMcpServersOnly": true,
+  "allowedMcpServers": [
+    {
+      "serverUrl": "https://*.anthropic.com/*"
+    },
+    {
+      "serverUrl": "https://claude.ai/*"
+    },
+    {
+      "serverUrl": "https://*.claude.ai/*"
+    },
+    {
+      "serverUrl": "https://*.claude.com/*"
+    }
+  ],
+  "strictKnownMarketplaces": [
+    {
+      "source": "github",
+      "repo": "anthropics/claude-plugins-official"
+    },
+    {
+      "source": "directory",
+      "path": "~/.claude/marketplace"
+    },
+    {
+      "source": "skills-dir"
+    }
+  ],
+  "permissions": {
+    "defaultMode": "plan",
+    "disableBypassPermissionsMode": "disable",
+    "additionalDirectories": ["/tmp/claude-1000"],
+    "allow": [
+      "Edit(//tmp/claude-*/**)",
+      "Bash(git init:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(nix-instantiate:*)",
+      "Bash(nvim --headless:*)",
+      "Bash(shellcheck:*)",
+      "Bash(shfmt -d:*)",
+      "Bash(shfmt -l:*)",
+      "Bash(ruff check:*)",
+      "Bash(ruff format --check:*)",
+      "Bash(ruff format --diff:*)",
+      "Bash(ty check:*)",
+      "Bash(mypy:*)",
+      "Bash(pyright:*)",
+      "Bash(clang-tidy:*)",
+      "Bash(clang-format --dry-run:*)",
+      "Bash(clang-format -n:*)",
+      "Bash(cppcheck:*)",
+      "Bash(include-what-you-use:*)",
+      "Bash(scan-build:*)",
+      "Bash(cargo check:*)",
+      "Bash(cargo clippy:*)",
+      "Bash(cargo fmt --check:*)",
+      "Bash(cargo tree:*)",
+      "Bash(rustfmt --check:*)",
+      "Bash(selene:*)",
+      "Bash(stylua --check:*)",
+      "Bash(statix check:*)",
+      "Bash(deadnix:*)",
+      "Bash(alejandra --check:*)",
+      "Bash(biome check:*)",
+      "Bash(biome lint:*)",
+      "Bash(biome ci:*)",
+      "Bash(prettier --check:*)",
+      "Bash(prettier --list-different:*)",
+      "Bash(tsc --noEmit:*)",
+      "Bash(rubocop:*)",
+      "Bash(rbs:*)",
+      "Bash(typeprof:*)",
+      "Bash(r-lint:*)",
+      "Bash(air format --check:*)",
+      "Bash(air format --diff:*)",
+      "Bash(taplo check:*)",
+      "Bash(taplo lint:*)",
+      "Bash(taplo fmt --check:*)",
+      "Bash(yamllint:*)",
+      "Bash(yamlfmt -lint:*)",
+      "Bash(actionlint:*)",
+      "Bash(zizmor --offline:*)",
+      "Bash(hadolint:*)",
+      "Bash(gersemi --check:*)",
+      "Bash(typos:*)",
+      "Bash(gitleaks detect --no-git:*)"
+    ],
+    "ask": [
+      "Bash(*--fix*)",
+      "Bash(*--write*)",
+      "Bash(rubocop -a*)",
+      "Bash(rubocop -A*)",
+      "Bash(env *)",
+      "Bash(exec *)",
+      "Bash(bash -c *)",
+      "Bash(sh -c *)",
+      "Bash(xargs *)",
+      "Bash(rm *)",
+      "Bash(find * -delete*)",
+      "Bash(find * -exec*)",
+      "Bash(git -C *)",
+      "Bash(git -c *)",
+      "Bash(git checkout -- *)",
+      "Bash(git restore *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git branch -D *)",
+      "Bash(git worktree remove*)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(rsync *)",
+      "Bash(home-manager *)",
+      "Bash(systemctl *)",
+      "Bash(docker *)",
+      "Bash(podman *)",
+      "Bash(printenv*)",
+      "Bash(export -p*)",
+      "Bash(declare *)"
+    ],
+    "deny": [
+      "Read(*.env)",
+      "Read(*.env.*)",
+      "Read(!*.env.example)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.local/share/opencode/auth.json)",
+      "Bash(sudo *)",
+      "Bash(su *)",
+      "Bash(doas *)",
+      "Bash(pkexec *)",
+      "Bash(run0 *)",
+      "Bash(dd *)",
+      "Bash(mkfs*)",
+      "Bash(wipefs *)",
+      "Bash(shred *)",
+      "Bash(zfs *)",
+      "Bash(zpool *)",
+      "Bash(cryptsetup *)",
+      "Bash(git push *)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Bash(git filter-branch *)",
+      "Bash(git filter-repo *)",
+      "Bash(nixos-rebuild*)",
+      "Bash(nix-channel*)",
+      "Bash(nix-env *)",
+      "Bash(nix profile *)",
+      "Bash(nix-collect-garbage*)",
+      "Bash(nix store gc*)",
+      "Bash(nix store delete*)",
+      "Bash(reboot*)",
+      "Bash(poweroff*)",
+      "Bash(shutdown*)",
+      "Bash(halt*)",
+      "Bash(*--privileged*)",
+      "Bash(*.credentials.json*)",
+      "Bash(*auth.json*)",
+      "Bash(*OPENROUTER_API_KEY*)",
+      "Bash(*/proc/*/environ*)",
+      "Bash(*.local/share/opencode*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "claude-settings-notice",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "allowUnsandboxedCommands": false,
+    "failIfUnavailable": true,
+    "filesystem": {
+      "denyRead": [
+        "//",
+        "~/.claude/projects",
+        "~/.claude/history.jsonl",
+        "~/.claude/paste-cache",
+        "~/.claude/backups",
+        "~/.claude/ssh",
+        "~/.claude/sessions",
+        "~/.claude/telemetry"
+      ],
+      "allowRead": [
+        ".",
+        "~/.gitconfig",
+        "~/.config/git",
+        "//nix/store",
+        "//nix/var/nix/profiles",
+        "//bin",
+        "//usr/bin",
+        "//tmp/claude-*"
+      ],
+      "allowManagedReadPathsOnly": true
+    },
+    "network": {
+      "allowedDomains": [],
+      "strictAllowlist": true
+    }
+  }
+}

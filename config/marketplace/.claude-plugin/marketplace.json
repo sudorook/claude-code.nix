@@ -1,0 +1,12 @@
+{
+  "name": "local-plugins",
+  "description": "Local plugins",
+  "owner": { "name": "local-plugins" },
+  "plugins": [
+    {
+      "name": "lsp-servers",
+      "source": "./plugins/lsp-servers",
+      "description": "Language servers without an official plugin: Bash, Nix, YAML, CMake, TOML, HTML, CSS, JSON, R, Dockerfile"
+    }
+  ]
+}

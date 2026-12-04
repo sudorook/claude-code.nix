@@ -1,0 +1,59 @@
+{
+  "name": "lsp-servers",
+  "version": "1.1.0",
+  "description": "Language servers without an official plugin: Bash, Nix, YAML, CMake, TOML, HTML, CSS, JSON, R, Dockerfile. Binaries come from programs.claude-code.tools on PATH.",
+  "lspServers": {
+    "bash": {
+      "command": "bash-language-server",
+      "args": ["start"],
+      "extensionToLanguage": { ".sh": "shellscript", ".bash": "shellscript" }
+    },
+    "nixd": {
+      "command": "nixd",
+      "extensionToLanguage": { ".nix": "nix" }
+    },
+    "yaml": {
+      "command": "yaml-language-server",
+      "args": ["--stdio"],
+      "extensionToLanguage": { ".yaml": "yaml", ".yml": "yaml" }
+    },
+    "neocmake": {
+      "command": "neocmakelsp",
+      "args": ["stdio"],
+      "extensionToLanguage": { ".cmake": "cmake" }
+    },
+    "taplo": {
+      "command": "taplo",
+      "args": ["lsp", "stdio"],
+      "extensionToLanguage": { ".toml": "toml" }
+    },
+    "html": {
+      "command": "vscode-html-language-server",
+      "args": ["--stdio"],
+      "extensionToLanguage": { ".html": "html", ".htm": "html" }
+    },
+    "css": {
+      "command": "vscode-css-language-server",
+      "args": ["--stdio"],
+      "extensionToLanguage": { ".css": "css", ".scss": "scss", ".less": "less" }
+    },
+    "json": {
+      "command": "vscode-json-language-server",
+      "args": ["--stdio"],
+      "extensionToLanguage": { ".json": "json", ".jsonc": "jsonc" }
+    },
+    "r": {
+      "command": "r-languageserver",
+      "extensionToLanguage": { ".R": "r", ".r": "r" }
+    },
+    "docker": {
+      "command": "docker-langserver",
+      "args": ["--stdio"],
+      "extensionToLanguage": {
+        ".dockerfile": "dockerfile",
+        ".Dockerfile": "dockerfile",
+        ".containerfile": "dockerfile"
+      }
+    }
+  }
+}
