@@ -35,7 +35,6 @@
   "permissions": {
     "defaultMode": "plan",
     "disableBypassPermissionsMode": "disable",
-    "blockReadsOutsideWorkingDirectories": true,
     "blockWritesOutsideWorkingDirectories": true,
     "additionalDirectories": ["/tmp/claude-1000"],
     "allow": [

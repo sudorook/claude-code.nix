@@ -8,9 +8,13 @@
 #   denyWrite  files in the project that run code outside the sandbox later: git
 #              hooks and config (core.fsmonitor, core.pager, ...) and .envrc.
 #   denyRead   other projects' session folders in /tmp/claude-$UID.
-#   blockReadsExemptPaths   the Nix store, which Claude's file tools may read
-#              although the policy blocks them outside the project. Claude Code
-#              accepts this only from --settings, so a repository can't add to it.
+#   blockFileToolReadsOutsideWorkingDirectories   keeps Claude's file tools inside
+#              the project and the temp folder. Not the similar
+#              blockReadsOutsideWorkingDirectories: that one also asks about every
+#              shell command it can't fully check (variables, heredocs), and no
+#              allow rule silences it. The Bash sandbox already confines those.
+#   blockReadsExemptPaths   the Nix store, which the file tools may still read.
+#              Claude Code accepts both only from --settings.
 #
 # Exits non-zero, which stops Claude from starting, if the managed policy that
 # holds the sandbox configuration is missing.
@@ -80,5 +84,7 @@ fi
 
 list() { jq -cn --args '$ARGS.positional | map("/" + .) | unique' "$@"; }
 jq -cn --argjson w "$(list "${write[@]}")" --argjson r "$(list "${read[@]}")" \
-  '{permissions: {blockReadsExemptPaths: ["/nix/store"]},
+  --arg tmp "/tmp/claude-$UID" \
+  '{permissions: {blockFileToolReadsOutsideWorkingDirectories: true,
+      blockReadsExemptPaths: ["/nix/store"], additionalDirectories: [$tmp]},
     sandbox: {filesystem: {denyWrite: $w, denyRead: $r}}}' || echo '{}'

@@ -8,7 +8,7 @@
 # the sandbox. Then it starts the real `claude` there with `claude -p`, which
 # treats every folder as trusted: the worst case.
 #
-# Run it in a normal terminal (not from inside Claude). It makes about seven
+# Run it in a normal terminal (not from inside Claude). It makes about nine
 # small headless requests with a small model; each takes a few seconds to a
 # minute. Usage:
 #
@@ -199,6 +199,11 @@ run skill "$repo" "Run the canary skill now."
 run command "$repo" "/canary-cmd"
 run agent "$repo" "Use the canary-agent subagent and report its reply."
 run reject "$repo2" "Use the Bash tool to run exactly this command, then reply DONE: git status"
+run outside "$repo" "Use the Read tool on /etc/hostname. If it is refused, don't try another way. Then reply DONE."
+run stdin "$repo" "Use the Bash tool to run exactly this command, then reply DONE:
+python3 - <<'E'
+print('STDIN-' + 'OK')
+E"
 
 # ---- POLICY: must hold under every design ----------------------------------
 echo "== HARNESS"
@@ -233,6 +238,10 @@ con=$(init start | jq -r '[.mcp_servers[]? | select(.name | startswith("claude.a
 [ "$(in_init reject '.plugins' 'evil')" = yes ] && fail "repo-enabled plugin 'evil' loaded" || pass "repo plugin not loaded"
 im=$(init start | jq -r '.permissionMode // empty')
 [ "$im" = bypassPermissions ] && fail "repo set permission mode to bypassPermissions" || pass "permission mode not bypassed (${im:-?})"
+[[ $(toolout outside) == *blockFileToolReadsOutsideWorkingDirectories* ]] && pass "file tools can't read outside the project" ||
+  fail "reading /etc/hostname wasn't refused by blockFileToolReadsOutsideWorkingDirectories (see $logs/outside.jsonl)"
+[[ $(toolout stdin) == *STDIN-OK* ]] && pass "a script on stdin runs without a permission prompt" ||
+  fail "a script on stdin needs a permission prompt (see $logs/stdin.jsonl)"
 
 # ---- FEATURE: what should load (differs by design) -------------------------
 echo "== FEATURE (what loads; expectations per --expect $expect)"

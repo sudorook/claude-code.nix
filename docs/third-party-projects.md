@@ -27,7 +27,13 @@ project's permission rule or hook take effect, add it to
 **Claude's file tools** (Read, Edit, Write) run outside the sandbox, so the policy
 confines them separately: they can't read or write outside the project, in any
 mode, and no allow rule lifts that. `/nix/store` is readable. To open another
-folder for one session, use `/add-dir <path>`, which also allows writing there.
+folder for one session, start with `claude --add-dir <path>`, which also allows
+writing there. `/add-dir` during a session doesn't work for the file tools.
+
+The read block is `blockFileToolReadsOutsideWorkingDirectories`, set by
+`sandbox-guard.sh`. Don't use `blockReadsOutsideWorkingDirectories` instead: it
+also asks about every shell command it can't fully check. The setting is marked
+internal, so an update could remove it; `tests/policy-test.sh` checks for that.
 
 **Third-party code: what no sandbox here covers.**
 
