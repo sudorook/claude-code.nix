@@ -15,7 +15,7 @@
 # profile read-only, and an environment without sockets or credentials.
 # Fails closed: if bwrap can't start, neither does the server.
 #
-# The at-sign placeholders are filled in by nix/default.nix (replaceVarsWith).
+# The at-sign placeholders are filled in by default.nix (replaceVarsWith).
 set -euo pipefail
 name=$1 real=$2
 shift 2

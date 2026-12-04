@@ -13,19 +13,19 @@ Claude Code is configured to sign in with a Claude subscription (Pro/Max).
 
 ## Layout
 
-| Path                           | Purpose                                                                                           |
-| ------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `nix/default.nix`              | NixOS module `programs.claude-code`                                                               |
-| `config/managed-settings.json` | security policy; the module installs it as `/etc/claude-code/managed-settings.json`               |
-| `config/settings.json`         | preferences and plugins; goes to `~/.claude/settings.json`                                        |
-| `config/themes/nightfox.json`  | goes to `~/.claude/themes/nightfox.json`                                                          |
-| `config/marketplace/`          | goes to `~/.claude/marketplace/`: local plugin marketplace `local-plugins` with the `lsp-servers` plugin |
+| Path                    | Purpose                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| `default.nix`           | NixOS module `programs.claude-code`                                                               |
+| `managed-settings.json` | security policy; the module installs it as `/etc/claude-code/managed-settings.json`               |
+| `settings.json`         | preferences and plugins; goes to `~/.claude/settings.json`                                        |
+| `themes/nightfox.json`  | goes to `~/.claude/themes/nightfox.json`                                                          |
+| `marketplace/`          | goes to `~/.claude/marketplace/`: local plugin marketplace `local-plugins` with the `lsp-servers` plugin |
 
 ## 1. Install the package (NixOS)
 
 ```nix
 {
-  imports = [ /path/to/claude-code/nix ];
+  imports = [ /path/to/claude-code ];
   programs.claude-code.enable = true;
 }
 ```
@@ -46,22 +46,22 @@ import instead.
 
 ### Options
 
-| Option                  | Default                        | Description                                                            |
-| ----------------------- | ------------------------------ | ---------------------------------------------------------------------- |
-| `enable`                | `false`                        | Install the wrapped `claude` and allow its unfree license              |
-| `package`               | `pkgs.claude-code`             | Unwrapped Claude Code package                                          |
-| `finalPackage`          | read-only                      | The wrapped package                                                    |
-| `installSystemWide`     | `true`                         | Add `finalPackage` to `environment.systemPackages`                     |
-| `toolSets`              | see `nix/default.nix`          | Per-ecosystem tool groups, flattened into `tools`                      |
-| `disabledToolSets`      | `[]`                           | Group names to leave off `PATH` (closure control)                      |
-| `tools`                 | flattened `toolSets`           | Appended to `PATH`; dev-shell tools win                                |
-| `extraTools`            | `[]`                           | More packages appended to `PATH`, after `tools`                        |
-| `shell`                 | `${pkgs.zsh}/bin/zsh`          | Shell for Bash commands (`CLAUDE_CODE_SHELL`); store path              |
-| `lspCommands`           | from `plugin.json`             | Binaries the build asserts are on `PATH`, and sandboxes                |
-| `managedSettings`       | `config/managed-settings.json` | Security policy installed in `/etc/claude-code/`; `null` installs none |
-| `ignoreProjectSettings` | `false`                        | Never load any project's settings, skills, agents or `CLAUDE.md`       |
-| `lspSandbox.enable`     | `true`                         | Run each `lspCommands` server in its own bubblewrap jail               |
-| `lspSandbox.network`    | yaml, json servers             | LSP commands allowed network (SchemaStore downloads)                   |
+| Option                  | Default                 | Description                                                            |
+| ----------------------- | ----------------------- | ---------------------------------------------------------------------- |
+| `enable`                | `false`                 | Install the wrapped `claude` and allow its unfree license              |
+| `package`               | `pkgs.claude-code`      | Unwrapped Claude Code package                                          |
+| `finalPackage`          | read-only               | The wrapped package                                                    |
+| `installSystemWide`     | `true`                  | Add `finalPackage` to `environment.systemPackages`                     |
+| `toolSets`              | see `default.nix`       | Per-ecosystem tool groups, flattened into `tools`                      |
+| `disabledToolSets`      | `[]`                    | Group names to leave off `PATH` (closure control)                      |
+| `tools`                 | flattened `toolSets`    | Appended to `PATH`; dev-shell tools win                                |
+| `extraTools`            | `[]`                    | More packages appended to `PATH`, after `tools`                        |
+| `shell`                 | `${pkgs.zsh}/bin/zsh`   | Shell for Bash commands (`CLAUDE_CODE_SHELL`); store path              |
+| `lspCommands`           | from `plugin.json`      | Binaries the build asserts are on `PATH`, and sandboxes                |
+| `managedSettings`       | `managed-settings.json` | Security policy installed in `/etc/claude-code/`; `null` installs none |
+| `ignoreProjectSettings` | `false`                 | Never load any project's settings, skills, agents or `CLAUDE.md`       |
+| `lspSandbox.enable`     | `true`                  | Run each `lspCommands` server in its own bubblewrap jail               |
+| `lspSandbox.network`    | yaml, json servers      | LSP commands allowed network (SchemaStore downloads)                   |
 
 `toolSets` groups tooling by ecosystem so a whole language can be dropped
 without replacing the entire list. Because `listOf` merges by *concatenation*,
@@ -149,7 +149,7 @@ To install it for one user only:
   `LSP commands not on PATH: …` otherwise. This catches package-attribute vs
   installed-binary mismatches — `dockerfile-language-server` installs
   `docker-langserver`, for instance. `lspCommands` is derived by `importJSON`
-  from `config/marketplace/.../plugin.json`, so adding a server there extends
+  from `marketplace/.../plugin.json`, so adding a server there extends
   the check automatically; the two halves of this repo are coupled by design.
 - Auto-update is already disabled by the nixpkgs package
   (`DISABLE_AUTOUPDATER=1`). Update Claude Code by updating nixpkgs.
@@ -160,15 +160,15 @@ To install it for one user only:
 ## 2. Deploy the user configuration
 
 **Rebuild first.** The sandbox and permission rules are in the managed policy
-that `nixos-rebuild` installs, not in `config/settings.json`. Copying that file
+that `nixos-rebuild` installs, not in `settings.json`. Copying that file
 onto a machine without `/etc/claude-code/managed-settings.json` leaves Claude
 with no sandbox and no permission rules.
 
 ```sh
 mkdir -p ~/.claude/themes
-cp claude-code/config/settings.json ~/.claude/
-cp claude-code/config/themes/nightfox.json ~/.claude/themes/
-cp -r claude-code/config/marketplace ~/.claude/marketplace
+cp claude-code/settings.json ~/.claude/
+cp claude-code/themes/nightfox.json ~/.claude/themes/
+cp -r claude-code/marketplace ~/.claude/marketplace
 ```
 
 These files are copied, not symlinked from the Nix store, because Claude Code
@@ -222,7 +222,7 @@ If your home directory isn't `/home/alice`, edit
 
 ## Permission policy (`managed-settings.json`)
 
-Edit `config/managed-settings.json` and rebuild. `allowManagedPermissionRulesOnly`
+Edit `managed-settings.json` and rebuild. `allowManagedPermissionRulesOnly`
 makes this the only source of permission rules: rules in user or project
 settings, `--allowedTools`, and saved "don't ask again" answers have no effect.
 
@@ -276,11 +276,11 @@ subcommand at a time. Run `/permissions` to see the rules in effect.
 `toolSets.core` ships `claude-format-hook`, a dispatcher that formats one file
 according to its extension — `clang-format` for `.c`, `alejandra` for `.nix`,
 `ruff format` for `.py`, and so on. It is built by Nix rather than shipped as a
-`config/hooks/` file, so there is nothing extra to copy into `~/.claude` and
+`hooks/` file, so there is nothing extra to copy into `~/.claude` and
 nothing to keep in sync.
 
 **It is on `PATH` but not wired up.** Enabling it means adding a `PostToolUse`
-entry next to the existing `SessionStart` one in `config/managed-settings.json`
+entry next to the existing `SessionStart` one in `managed-settings.json`
 (`allowManagedHooksOnly` ignores hooks defined anywhere else), then rebuilding:
 
 ```json
@@ -323,7 +323,7 @@ nearest `Cargo.toml`, as `cargo fmt` would.
 
 ### Sandboxing
 
-The `sandbox` block described here is in `config/managed-settings.json`.
+The `sandbox` block described here is in `managed-settings.json`.
 
 **Claude Code sandboxes only Bash.** Language servers are spawned outside its
 bubblewrap sandbox; this module gives each one a sandbox of its own instead —
@@ -405,14 +405,14 @@ Bash command with `Can't mount on symlink destination`; and
 `//run/current-system` is accepted but leaves the path absent. Two things
 replace it:
 
-- The wrapper in `nix/default.nix` sets `CLAUDE_CODE_SHELL` to a store path
+- The wrapper in `default.nix` sets `CLAUDE_CODE_SHELL` to a store path
   (option `programs.claude-code.shell`, default `${pkgs.zsh}/bin/zsh`).
   Claude otherwise runs Bash commands in `$SHELL`,
   `/run/current-system/sw/bin/zsh`, and every command fails with
   `execvp … No such file or directory`. An `env` entry in `settings.json` also
   works but only takes effect after a restart; the wrapper is set before Claude
   starts.
-- The wrapper in `nix/default.nix` appends
+- The wrapper in `default.nix` appends
   `/nix/var/nix/profiles/system/sw/bin` to `PATH`. It's the same store path as
   `/run/current-system/sw/bin`, reached through `//nix/var/nix/profiles`.
 
@@ -481,7 +481,7 @@ plugins and MCP servers. Two layers limit them:
    else, plugins from unknown marketplaces, and every MCP server that runs a
    local command. Only MCP servers on Anthropic's domains are allowed; add your
    own to `allowedMcpServers`.
-2. **A check before launch** (`nix/project-sources.sh`) covers what the policy
+2. **A check before launch** (`project-sources.sh`) covers what the policy
    can't override. `apiKeyHelper` and similar settings run commands outside the
    sandbox, `env` can set `PATH` or `BASH_ENV`, and `sandbox` lists merge. If a
    project sets anything except a few harmless keys, Claude starts with
@@ -495,7 +495,7 @@ per folder whether to open the project at all, and remembers the answer. The two
 layers above apply to trusted folders too. `--setting-sources` lifts only the
 second layer, for that one session; the managed policy always applies. To make a
 project's permission rule or hook take effect, add it to
-`config/managed-settings.json` and rebuild.
+`managed-settings.json` and rebuild.
 
 Other projects load normally. The check runs only at launch, so settings that
 change during a session (`git pull` elsewhere, `/cd`) are not checked again.
@@ -524,12 +524,6 @@ affected. The failures look like this:
 `semgrep --config auto` (rule registry), `zizmor` without `--offline`, and
 `claude plugin install` from a remote marketplace. Run those outside the
 sandbox.
-
-One more surprise: **`config/` is not writable from Bash** even though it sits
-inside the working directory. The sandbox's write denylist covers
-Claude-config-shaped paths, so `settings.json` and the marketplace must be
-edited with the in-process `Edit` tool, which bypasses the sandbox. `nix/` and
-the repo root are writable normally.
 
 Two behaviours that look like bugs but aren't:
 
@@ -628,7 +622,7 @@ an unsandboxed server turns any sandboxed write into code running unsandboxed.
 
 So every command in `lspCommands` is replaced on Claude's `PATH` by a wrapper
 of the same name (`--prefix`, so it wins over any other copy) that starts the
-real server through `nix/lsp-sandbox.sh`. Each server gets:
+real server through `lsp-sandbox.sh`. Each server gets:
 
 - **No network**, except those in `lspSandbox.network` (by default the YAML and
   JSON servers, for SchemaStore; neither runs project code).
@@ -696,7 +690,7 @@ real sandbox. It needs no restart of Claude: it uses the wrappers of the
 1. Add the server's package to the matching `programs.claude-code.toolSets`
    group (or `extraTools`) and rebuild.
 2. Add an entry under `lspServers` in
-   `config/marketplace/plugins/lsp-servers/.claude-plugin/plugin.json`, using
+   `marketplace/plugins/lsp-servers/.claude-plugin/plugin.json`, using
    the fields `command`, `args`, `extensionToLanguage`. Unknown keys make the
    plugin fail to load. Check that no existing server already claims the
    extensions you are adding.

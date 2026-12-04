@@ -3,7 +3,7 @@
 # claude-settings-notice: SessionStart hook that reports a project's own
 # Claude settings, so nothing a repository configures goes unnoticed.
 #
-# The wrapper decides before launch (nix/project-sources.sh). If the project sets
+# The wrapper decides before launch (project-sources.sh). If the project sets
 # anything the managed policy can't neutralise, its configuration is rejected as
 # a whole (CLAUDE_IGNORE_PROJECT_SETTINGS=1) and listed here. Otherwise it loads,
 # and this reports which keys the policy overrides. Keys that turn up in effect
@@ -93,7 +93,7 @@ else
   if [ "${#over[@]}" -gt 0 ]; then
     msg="${msg:+$msg
 }⚠ Project settings overridden by the managed policy (not in effect): $(uniq_join "${over[@]}").
-To use one, add it to config/managed-settings.json in your Claude Code NixOS module and rebuild. Trusting the folder doesn't make it apply."
+To use one, add it to managed-settings.json in your Claude Code NixOS module and rebuild. Trusting the folder doesn't make it apply."
   fi
   if [ "${#live[@]}" -gt 0 ]; then
     msg="${msg:+$msg

@@ -21,13 +21,13 @@
 
   # Needs //bin/sh in sandbox.filesystem.allowRead: R's `utils` loads via system(),
   # which fails without it. The language server above runs in its own sandbox
-  # (nix/lsp-sandbox.sh), which provides /bin/sh.
+  # (lsp-sandbox.sh), which provides /bin/sh.
   rLint = pkgs.writeShellScriptBin "r-lint" ''
     exec Rscript --vanilla -e 'print(lintr::lint(commandArgs(TRUE)[[1]]))' "$@"
   '';
 
-  # PostToolUse formatter; see nix/format-hook.sh. Built here rather than shipped
-  # as a config/hooks/ file so there is nothing extra to keep in sync with
+  # PostToolUse formatter; see format-hook.sh. Built here rather than shipped
+  # as a hooks/ file so there is nothing extra to keep in sync with
   # ~/.claude. Each formatter runs in the language-server sandbox, stdin to
   # stdout, and the hook writes the file itself.
   formatHook = pkgs.replaceVarsWith {
@@ -43,7 +43,7 @@
   };
 
   # SessionStart hook: warns when project settings files were ignored because
-  # of --setting-sources user; see nix/settings-notice.sh.
+  # of --setting-sources user; see settings-notice.sh.
   settingsNotice = pkgs.replaceVarsWith {
     src = ./settings-notice.sh;
     name = "claude-settings-notice";
@@ -56,7 +56,7 @@
   };
 
   # Decides at launch whether the project's own settings may load; see
-  # nix/project-sources.sh.
+  # project-sources.sh.
   projectSources = pkgs.replaceVarsWith {
     src = ./project-sources.sh;
     name = "claude-project-sources";
@@ -134,7 +134,7 @@
       echo '{}'
   '';
 
-  # Per-server bubblewrap sandbox for language servers; see nix/lsp-sandbox.sh.
+  # Per-server bubblewrap sandbox for language servers; see lsp-sandbox.sh.
   lspSandboxRunner = pkgs.replaceVarsWith {
     src = ./lsp-sandbox.sh;
     name = "claude-lsp-sandbox";
@@ -271,7 +271,7 @@ in {
     toolSets = mkOption {
       type = types.attrsOf (types.listOf types.package);
       default = defaultToolSets;
-      defaultText = lib.literalMD "one group per ecosystem; see `nix/default.nix`";
+      defaultText = lib.literalMD "one group per ecosystem; see `default.nix`";
       description = ''
         Language tooling grouped by ecosystem. Note that `listOf` merges by
         concatenation, so another module setting `toolSets.ruby = []` *adds* nothing
@@ -305,8 +305,8 @@ in {
     };
     managedSettings = mkOption {
       type = types.nullOr types.attrs;
-      default = lib.importJSON ../config/managed-settings.json;
-      defaultText = lib.literalMD "`config/managed-settings.json`";
+      default = lib.importJSON ./managed-settings.json;
+      defaultText = lib.literalMD "`managed-settings.json`";
       description = ''
         Installed as /etc/claude-code/managed-settings.json: the security policy
         (sandbox, permission rules, hooks, and the allowManaged*Only switches).
@@ -322,7 +322,7 @@ in {
         Always start Claude with `--setting-sources user`, ignoring every
         project's settings, skills, commands, agents and CLAUDE.md. By default
         that happens only for projects whose settings contain keys the managed
-        policy can't neutralise (see nix/project-sources.sh).
+        policy can't neutralise (see project-sources.sh).
       '';
     };
     lspSandbox = {
@@ -356,7 +356,7 @@ in {
       type = types.listOf types.str;
       default =
         (lib.mapAttrsToList (_: s: s.command)
-          (lib.importJSON ../config/marketplace/plugins/lsp-servers/.claude-plugin/plugin.json).lspServers)
+          (lib.importJSON ./marketplace/plugins/lsp-servers/.claude-plugin/plugin.json).lspServers)
         ++ [
           "clangd" # clangd-lsp@claude-plugins-official
           "pyright-langserver" # pyright-lsp@claude-plugins-official
@@ -365,7 +365,7 @@ in {
           "typescript-language-server" # typescript-lsp@claude-plugins-official
           "ruby-lsp" # ruby-lsp@claude-plugins-official
         ];
-      defaultText = lib.literalMD "every `command` in `config/marketplace/.../plugin.json`, plus the official plugins' binaries";
+      defaultText = lib.literalMD "every `command` in `marketplace/.../plugin.json`, plus the official plugins' binaries";
       description = "Binaries the build asserts are present on the wrapped PATH.";
     };
   };

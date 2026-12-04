@@ -5,7 +5,7 @@
 # Hooks run outside Claude's Bash sandbox, and several formatters execute
 # project files as code (prettier.config.js and plugins, rubocop `require:`,
 # gersemi extensions). So the formatter runs in the same per-tool sandbox as
-# the language servers (nix/lsp-sandbox.sh): project read-only, no network,
+# the language servers (lsp-sandbox.sh): project read-only, no network,
 # $HOME hidden. It reads the file on stdin and writes the result to stdout;
 # this script -- not the formatter -- writes the file, and only when the
 # formatter succeeded and produced something different. A formatter, however

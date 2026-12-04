@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify the language-server sandbox from nix/lsp-sandbox.sh, end to end.
+# Verify the language-server sandbox from lsp-sandbox.sh, end to end.
 #
 # Run it in a normal terminal after `nixos-rebuild switch` -- NOT from inside
 # Claude (Bash there is already sandboxed, so the wrappers pass straight
