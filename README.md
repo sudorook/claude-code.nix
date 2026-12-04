@@ -46,22 +46,22 @@ import instead.
 
 ### Options
 
-| Option                  | Default                 | Description                                                            |
-| ----------------------- | ----------------------- | ---------------------------------------------------------------------- |
-| `enable`                | `false`                 | Install the wrapped `claude` and allow its unfree license              |
-| `package`               | `pkgs.claude-code`      | Unwrapped Claude Code package                                          |
-| `finalPackage`          | read-only               | The wrapped package                                                    |
-| `installSystemWide`     | `true`                  | Add `finalPackage` to `environment.systemPackages`                     |
-| `toolSets`              | see `default.nix`       | Per-ecosystem tool groups, flattened into `tools`                      |
-| `disabledToolSets`      | `[]`                    | Group names to leave off `PATH` (closure control)                      |
-| `tools`                 | flattened `toolSets`    | Appended to `PATH`; dev-shell tools win                                |
-| `extraTools`            | `[]`                    | More packages appended to `PATH`, after `tools`                        |
-| `shell`                 | `${pkgs.zsh}/bin/zsh`   | Shell for Bash commands (`CLAUDE_CODE_SHELL`); store path              |
-| `lspCommands`           | from `plugin.json`      | Binaries the build asserts are on `PATH`, and sandboxes                |
-| `managedSettings`       | `managed-settings.json` | Security policy installed in `/etc/claude-code/`; `null` installs none |
-| `ignoreProjectSettings` | `false`                 | Never load any project's settings, skills, agents or `CLAUDE.md`       |
-| `lspSandbox.enable`     | `true`                  | Run each `lspCommands` server in its own bubblewrap jail               |
-| `lspSandbox.network`    | yaml, json servers      | LSP commands allowed network (SchemaStore downloads)                   |
+| Option                  | Default                 | Description                                                                |
+| ----------------------- | ----------------------- | -------------------------------------------------------------------------- |
+| `enable`                | `false`                 | Install the wrapped `claude` and allow its unfree license                  |
+| `package`               | `pkgs.claude-code`      | Unwrapped Claude Code package                                              |
+| `finalPackage`          | read-only               | The wrapped package                                                        |
+| `installSystemWide`     | `true`                  | Add `finalPackage` to `environment.systemPackages`                         |
+| `toolSets`              | see `default.nix`       | Per-ecosystem tool groups, flattened into `tools`                          |
+| `disabledToolSets`      | `[]`                    | Group names to leave off `PATH` (closure control)                          |
+| `tools`                 | flattened `toolSets`    | Appended to `PATH`; dev-shell tools win                                    |
+| `extraTools`            | `[]`                    | More packages appended to `PATH`, after `tools`                            |
+| `shell`                 | `${pkgs.zsh}/bin/zsh`   | Shell for Bash commands (`CLAUDE_CODE_SHELL`); store path                  |
+| `lspCommands`           | from `plugin.json`      | Binaries the build asserts are on `PATH`, and sandboxes                    |
+| `managedSettings`       | `managed-settings.json` | Security policy installed in `/etc/claude-code/`; `null` installs none     |
+| `ignoreProjectSettings` | `false`                 | Never load any project's settings, skills, agents or `CLAUDE.md`           |
+| `lspSandbox.enable`     | `true`                  | Run each `lspCommands` server in its own bubblewrap jail                   |
+| `lspSandbox.network`    | `[]`                    | LSP commands allowed network; see the warning in "Language-server sandbox" |
 
 `toolSets` groups tooling by ecosystem so a whole language can be dropped
 without replacing the entire list. Because `listOf` merges by *concatenation*,
@@ -159,10 +159,10 @@ To install it for one user only:
 
 ## 2. Deploy the user configuration
 
-**Rebuild first.** The sandbox and permission rules are in the managed policy
-that `nixos-rebuild` installs, not in `settings.json`. Copying that file
-onto a machine without `/etc/claude-code/managed-settings.json` leaves Claude
-with no sandbox and no permission rules.
+**Rebuild first.** The permission rules are in the managed policy that
+`nixos-rebuild` installs, not in `settings.json`. `settings.json` repeats only the
+`sandbox` block, so that booting an older NixOS generation without the policy
+file doesn't leave Claude unsandboxed. Keep the two blocks in step.
 
 ```sh
 mkdir -p ~/.claude/themes
@@ -497,6 +497,18 @@ second layer, for that one session; the managed policy always applies. To make a
 project's permission rule or hook take effect, add it to
 `managed-settings.json` and rebuild.
 
+**Claude's file tools** (Read, Edit, Write) run outside the sandbox, so the policy
+confines them separately: they can't read or write outside the project, in any
+mode, and no allow rule lifts that. `/nix/store` is readable. To open another
+folder for one session, use `/add-dir <path>`, which also allows writing there.
+
+**Third-party code: what no sandbox here covers.**
+
+- Anything you run yourself: `npm install`, `make`, `cargo build`, `direnv allow`,
+  or opening the project in an editor with its own language servers.
+- Projects unpacked from an archive that includes a `.git` folder. Its config can
+  run commands whenever anything calls git. Use `git clone`, which never copies it.
+
 Other projects load normally. The check runs only at launch, so settings that
 change during a session (`git pull` elsewhere, `/cd`) are not checked again.
 
@@ -624,9 +636,10 @@ So every command in `lspCommands` is replaced on Claude's `PATH` by a wrapper
 of the same name (`--prefix`, so it wins over any other copy) that starts the
 real server through `lsp-sandbox.sh`. Each server gets:
 
-- **No network**, except those in `lspSandbox.network` (by default the YAML and
-  JSON servers, for SchemaStore; neither runs project code).
-- **The project read-only**: the git top level, or the working directory.
+- **No network.** The JSON and YAML servers fetch whatever address a file names
+  as its schema, so with network access a file Claude was tricked into writing
+  could send data out. The cost is no schema checks from SchemaStore.
+- **The project read-only**: the nearest folder with a `.git`, or the working directory.
   Never `$HOME` or anything above it — a server started from `~` sees no
   project at all.
 - **`$HOME` hidden**, apart from a private, persistent cache at

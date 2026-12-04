@@ -47,8 +47,7 @@ for d in "${dirs[@]}"; do
     [ -f "$f" ] && [ -r "$f" ] || reject
     [ -s "$f" ] || continue
     jq -es 'length == 1 and (.[0] | type == "object"
-      and (keys - ["$schema", "permissions", "hooks", "enabledPlugins", "extraKnownMarketplaces",
-                   "model", "outputStyle", "language", "attribution", "includeCoAuthoredBy"] == [])
+      and (keys - ["$schema", "permissions", "hooks", "model", "outputStyle", "language", "attribution", "includeCoAuthoredBy"] == [])
       and ((.permissions // {}) | type == "object"
            and (keys - ["allow", "ask", "deny", "defaultMode"] == [])))' "$f" >/dev/null 2>&1 || reject
   done

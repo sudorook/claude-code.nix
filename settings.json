@@ -19,5 +19,36 @@
     "typescript-lsp@claude-plugins-official": true,
     "ruby-lsp@claude-plugins-official": true,
     "lsp-servers@local-plugins": true
+  },
+  "sandbox": {
+    "enabled": true,
+    "allowUnsandboxedCommands": false,
+    "failIfUnavailable": true,
+    "filesystem": {
+      "denyRead": [
+        "//",
+        "~/.claude/projects",
+        "~/.claude/history.jsonl",
+        "~/.claude/paste-cache",
+        "~/.claude/backups",
+        "~/.claude/ssh",
+        "~/.claude/sessions",
+        "~/.claude/telemetry"
+      ],
+      "allowRead": [
+        ".",
+        "~/.gitconfig",
+        "~/.config/git",
+        "//nix/store",
+        "//nix/var/nix/profiles",
+        "//bin",
+        "//usr/bin",
+        "//tmp/claude-*"
+      ]
+    },
+    "network": {
+      "allowedDomains": [],
+      "strictAllowlist": true
+    }
   }
 }

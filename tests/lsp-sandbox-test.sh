@@ -100,8 +100,21 @@ out=$(probe nixd "$bin/nixd --version >/dev/null && echo NESTED-OK")
 [[ $out == *NESTED-OK* ]] && ok "server re-running itself inside its sandbox works" || bad "re-entry: $out"
 
 out=$(probe yaml-language-server 'timeout 5 bash -c "exec 3<>/dev/tcp/1.1.1.1/443" 2>&1 && echo CONNECTED')
-[[ $out == *CONNECTED* ]] && ok "yaml-language-server has network (lspSandbox.network)" ||
-  echo "  note: yaml-language-server has no network ($out) -- schemas won't download"
+[[ $out == *CONNECTED* ]] && bad "yaml-language-server has network (a file's schema address could leak data)" || ok "yaml/json servers have no network"
+
+# A repo that ships .ruby-lsp or .cache as a symlink to somewhere else.
+outside=$(mktemp -d "$HOME/.cache/claude-lsp-escape.XXXXXX") && mkdir "$outside/clangd"
+ln -s "$outside" .ruby-lsp && ln -s "$outside" .cache
+probe ruby-lsp 'echo x > .ruby-lsp/pwned' >/dev/null
+probe clangd 'echo x > .cache/clangd/pwned' >/dev/null
+[ -z "$(find "$outside" -name pwned)" ] && ok "symlinks in the project can't open a writable path outside it" || bad "wrote through a symlink into $outside"
+rm -rf .ruby-lsp .cache "$outside"
+
+# core.worktree in the repo's own git config must not expose parent folders.
+git config core.worktree "$(dirname "$proj")"
+out=$(probe nixd "ls $(dirname "$proj") | wc -l")
+[ "$out" = 1 ] && ok "core.worktree can't expose sibling folders" || bad "core.worktree exposed: $out entries"
+git config --unset core.worktree
 
 mkdir -p "$proj/.cache/clangd"
 out=$(probe clangd 'echo x > .cache/clangd/probe && echo WROTE; echo y > other 2>/dev/null && echo LEAK')

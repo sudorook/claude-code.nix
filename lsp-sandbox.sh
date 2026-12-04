@@ -24,14 +24,14 @@ shift 2
 # command) user namespaces are disabled, so bwrap cannot nest -- and that
 # sandbox is stricter than this one anyway. Only then run the binary bare.
 if [ -n "${SANDBOX_RUNTIME:-}" ] &&
-  [ "$(cat /proc/sys/user/max_user_namespaces 2>/dev/null)" = 0 ]; then
+  [ "$(</proc/sys/user/max_user_namespaces)" = 0 ]; then
   exec "$real" "$@"
 fi
 # Already inside one of these sandboxes: a server re-running itself by name
 # (ruby-lsp does, via `bundle exec ruby-lsp`) finds this wrapper first on
 # PATH. Requires both the marker and being under bwrap's own PID 1, so the
 # marker alone can't switch the sandbox off anywhere else.
-if [ -n "${CLAUDE_LSP_SANDBOX:-}" ] && [ "$(cat /proc/1/comm 2>/dev/null)" = bwrap ]; then
+if [ -n "${CLAUDE_LSP_SANDBOX:-}" ] && [ "$(</proc/1/comm)" = bwrap ]; then
   exec "$real" "$@"
 fi
 
@@ -46,13 +46,24 @@ esac
 orig_path=$PATH
 PATH="@helperPath@:$PATH"
 home=$HOME
-root=$(git -c core.fsmonitor=false rev-parse --show-toplevel 2>/dev/null || pwd -P)
-root=$(realpath -- "$root")
-cache="$home/.cache/claude-lsp/$name"
+# The nearest folder with a .git, else the cwd. Not `git rev-parse`: a repo's own
+# .git/config can set core.worktree to a parent folder and expose its siblings.
+root=$(pwd -P)
+d=$root
+while [ "$d" != / ] && [ "$d" != "$home" ]; do
+  if [ -e "$d/.git" ]; then root=$d && break; fi
+  d=$(dirname -- "$d")
+done
+# One cache per project, so one project's build scripts can't plant files that
+# another project's server then uses.
+cache="$home/.cache/claude-lsp/$name/$(printf %s "$root" | sha256sum | cut -c1-16)"
+# A path in the project may only be mounted writable if no part of it is a
+# symlink: .ruby-lsp -> ~/.ssh would otherwise make that folder writable.
+plain_dir() { [ -d "$1" ] && [ "$(realpath -- "$1")" = "$1" ]; }
 (umask 077 && mkdir -p "$cache/xdg")
 
 a=(
-  --unshare-all --die-with-parent --new-session
+  --unshare-all --unshare-user --disable-userns --die-with-parent --new-session
   --ro-bind /nix/store /nix/store
   --ro-bind-try /nix/var/nix/profiles /nix/var/nix/profiles
   --ro-bind-try /etc/profiles /etc/profiles
@@ -145,8 +156,8 @@ ruby-lsp)
   # sets GEM_PATH only in-process, so the `bundle check` it spawns can't see
   # ruby-lsp itself and falls back to `bundle install` (network): export it.
   if [ "$bound" = 1 ]; then
-    mkdir -p "$root/.ruby-lsp"
-    a+=(--bind "$root/.ruby-lsp" "$root/.ruby-lsp")
+    [ -L "$root/.ruby-lsp" ] || mkdir -p "$root/.ruby-lsp" || true
+    if plain_dir "$root/.ruby-lsp"; then a+=(--bind "$root/.ruby-lsp" "$root/.ruby-lsp"); fi
   fi
   gp=$(grep -IoE '"/nix/store/[^"]+/lib/ruby/gems/[^"]+"' "$real" | tr -d '"' | paste -sd: || true)
   a+=(--setenv GEM_PATH "${GEM_PATH:+$GEM_PATH:}$gp")
@@ -155,7 +166,7 @@ ruby-lsp)
 clangd)
   # The background index lives in <root>/.cache/clangd; keep it writable where
   # it already exists. Otherwise clangd indexes in memory only.
-  if [ "$bound" = 1 ] && [ -d "$root/.cache/clangd" ]; then
+  if [ "$bound" = 1 ] && plain_dir "$root/.cache/clangd"; then
     a+=(--bind "$root/.cache/clangd" "$root/.cache/clangd")
   fi
   a+=(--ro-bind-try "$home/.config/clangd" "$home/.config/clangd")

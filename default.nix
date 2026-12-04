@@ -68,71 +68,17 @@
     };
   };
 
-  # Prints a --settings JSON that write-protects the paths in the current project
-  # which run code *outside* the sandbox later: git hooks and config (a hook, or
-  # core.fsmonitor / core.pager / a filter, fires on your next `git` command) and
-  # .envrc. sandbox.filesystem.denyWrite in settings.json can't express this: it
-  # ignores relative paths and globs, so only exact absolute paths work -- and
-  # only for paths that exist, since the sandbox enforces them by mounting the
-  # path read-only. Hence: compute exact paths at launch, from $PWD.
-  #
-  # The output is the user's whole `sandbox` block with denyWrite extended, not
-  # just denyWrite, so that the result is correct whether Claude deep-merges
-  # --settings over the user settings or replaces the `sandbox` key outright.
-  # Without a readable settings.json it sends denyWrite alone. Any other failure
-  # prints `{}`: the guard must never stop Claude from starting.
-  sandboxGuard = pkgs.writeShellScript "claude-sandbox-guard" ''
-    set -u
-    PATH=${lib.makeBinPath [pkgs.git pkgs.jq pkgs.coreutils]}
-    paths=()
-    add() { [ -e "$1" ] && paths+=("$(realpath -- "$1")"); }
-
-    add "$PWD/.envrc"
-    if top=$(git rev-parse --show-toplevel 2>/dev/null); then
-      add "$top/.envrc"
-      common=$(git rev-parse --path-format=absolute --git-common-dir)
-      # A repo cloned without templates has no hooks dir, and a path that does
-      # not exist cannot be protected. An empty one is what `git init` creates.
-      mkdir -p "$common/hooks" 2>/dev/null
-      add "$common/hooks"
-      add "$common/config"
-      add "$(git rev-parse --path-format=absolute --git-dir)/config.worktree"
-      # core.hooksPath can point into the worktree (e.g. .githooks/). A hooks dir
-      # outside the project (a shared hooks repo) needs nothing here: Bash can
-      # only write the project and the scratchpad, and the config naming it is
-      # itself protected. If the hooks dir *is* the project (Claude launched in
-      # the shared hooks repo), the whole project becomes read-only to Bash on
-      # purpose; edits still work through Claude's Edit tool, which asks.
-      if hp=$(git config --get core.hooksPath); then
-        case "$hp" in /*) ;; "~"/*) hp="$HOME/''${hp#"~/"}" ;; *) hp="$top/$hp" ;; esac
-        top=$(realpath -- "$top")
-        # An in-tree symlink to a shared hooks dir can't be protected: the link
-        # sits in a writable directory, so Bash could replace it with a real
-        # directory of its own hooks. (Mounting over a symlink isn't possible.)
-        # A configured in-tree hooks dir that doesn't exist yet would let Bash
-        # create it full of hooks; create it empty so it can be protected.
-        case "$hp" in "$top"/*)
-          if [ -L "$hp" ]; then
-            echo "claude: core.hooksPath ($hp) is a symlink inside the repo, which the sandbox cannot protect; set core.hooksPath to the absolute target instead" >&2
-          elif [ ! -e "$hp" ]; then
-            mkdir -p -- "$hp" 2>/dev/null
-          fi
-          ;;
-        esac
-        if [ -e "$hp" ]; then
-          case "$(realpath -- "$hp")" in "$top" | "$top"/*) add "$hp" ;; esac
-        fi
-      fi
-    fi
-
-    user="''${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
-    jq -c --args '
-      (.sandbox // {}) as $s
-      | {sandbox: ($s | .filesystem.denyWrite = ((.filesystem.denyWrite // []) + ($ARGS.positional | map("/" + .)) | unique))}
-    ' "''${paths[@]}" 2>/dev/null < "$user" ||
-      jq -cn --args '{sandbox: {filesystem: {denyWrite: ($ARGS.positional | map("/" + .))}}}' "''${paths[@]}" ||
-      echo '{}'
-  '';
+  # Project-specific sandbox rules, computed at launch; see sandbox-guard.sh.
+  sandboxGuard = pkgs.replaceVarsWith {
+    src = ./sandbox-guard.sh;
+    name = "claude-sandbox-guard";
+    isExecutable = true;
+    replacements = {
+      shell = pkgs.runtimeShell;
+      path = lib.makeBinPath [pkgs.git pkgs.jq pkgs.coreutils];
+      policy = lib.optionalString (cfg.managedSettings != null) "1";
+    };
+  };
 
   # Per-server bubblewrap sandbox for language servers; see lsp-sandbox.sh.
   lspSandboxRunner = pkgs.replaceVarsWith {
@@ -142,7 +88,7 @@
     replacements = {
       shell = pkgs.runtimeShell;
       bwrap = "${pkgs.bubblewrap}/bin/bwrap";
-      helperPath = lib.makeBinPath [pkgs.coreutils pkgs.gnugrep pkgs.git];
+      helperPath = lib.makeBinPath [pkgs.coreutils pkgs.gnugrep];
       networkServers = lib.concatStringsSep " " cfg.lspSandbox.network;
     };
   };
@@ -338,11 +284,12 @@ in {
       };
       network = mkOption {
         type = types.listOf types.str;
-        default = ["yaml-language-server" "vscode-json-language-server"];
+        default = [];
+        example = ["yaml-language-server"];
         description = ''
-          LSP commands allowed network access (to fetch JSON schemas from
-          SchemaStore). Neither executes project code; both still get the
-          read-only filesystem and a scrubbed environment.
+          LSP commands allowed network access. Empty on purpose: the JSON and YAML
+          servers fetch whatever address a file names as its schema, so a file
+          Claude is tricked into writing could send data out that way.
         '';
       };
     };
