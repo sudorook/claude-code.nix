@@ -20,6 +20,10 @@ reject() {
   echo "--setting-sources user"
   exit 0
 }
+# An explicit --setting-sources on the command line is the user's own decision.
+for arg in "$@"; do
+  case $arg in --setting-sources | --setting-sources=*) exit 0 ;; esac
+done
 [ -z "@force@" ] || reject
 
 # Every directory from here up. ~/.claude/settings.json is the user's own file.

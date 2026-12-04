@@ -490,6 +490,13 @@ plugins and MCP servers. Two layers limit them:
    project you have reviewed anyway:
    `claude --setting-sources user,project,local`.
 
+**This is separate from trusting a folder.** Claude Code's trust dialog asks once
+per folder whether to open the project at all, and remembers the answer. The two
+layers above apply to trusted folders too. `--setting-sources` lifts only the
+second layer, for that one session; the managed policy always applies. To make a
+project's permission rule or hook take effect, add it to
+`config/managed-settings.json` and rebuild.
+
 Other projects load normally. The check runs only at launch, so settings that
 change during a session (`git pull` elsewhere, `/cd`) are not checked again.
 

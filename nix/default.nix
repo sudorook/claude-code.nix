@@ -231,7 +231,7 @@
         --run 'export npm_config_cache="$c/npm"' \
         --run 'export GEM_SPEC_CACHE="$c/gem"' \
         --run '__claude_guard=$(${sandboxGuard})' \
-        --run '__claude_src=$(${projectSources}) || __claude_src="--setting-sources user"' \
+        --run '__claude_src=$(${projectSources} "$@") || __claude_src="--setting-sources user"' \
         --run 'if [ -n "$__claude_src" ]; then export CLAUDE_IGNORE_PROJECT_SETTINGS=1; else unset CLAUDE_IGNORE_PROJECT_SETTINGS; fi' \
         --add-flags '$__claude_src' \
         --add-flags '--settings "$__claude_guard"'

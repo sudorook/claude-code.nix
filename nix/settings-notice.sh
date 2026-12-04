@@ -24,7 +24,8 @@ short() { case $1 in "$HOME"/*) printf '~/%s' "${1#"$HOME"/}" ;; *) printf '%s' 
 clean() { tr -cd '[:alnum:] ._()\n-'; }
 
 # Neutralised by the managed policy.
-overridden=" hooks permissions.allow permissions.ask permissions.deny permissions.defaultMode "
+overridden=" sandbox.enabled sandbox.allowUnsandboxedCommands sandbox.failIfUnavailable
+  sandbox.network.strictAllowlist hooks permissions.allow permissions.ask permissions.deny permissions.defaultMode "
 # Not neutralised: should have been rejected at launch.
 dangerous=" env apiKeyHelper statusLine subagentStatusLine otelHeadersHelper awsAuthRefresh
   awsCredentialExport gcpAuthRefresh fileSuggestion sandbox permissions.additionalDirectories
@@ -77,18 +78,22 @@ if [ -n "$ignoring" ]; then
   case "$list" in *sandbox*) what="settings, including SANDBOX settings" ;; esac
   msg="⚠⚠ REJECTED this project's Claude $what:
 $list
-None of it is in effect, and the project's skills, commands, agents and CLAUDE.md didn't load either. If you have reviewed these files and trust them: claude --setting-sources user,project,local"
+None of it is in effect, and the project's skills, commands, agents and CLAUDE.md didn't load either.
+To use them: review the files above, then start this one session with
+    claude --setting-sources user,project,local
+Trusting the folder is separate: it lets Claude Code open the project, but doesn't lift this check."
   ctx="Project Claude configuration exists but was NOT loaded (Claude Code started with --setting-sources user by the user's NixOS configuration):
 $list
 If the user expects any of it to be in effect, tell them it was ignored and why."
 else
   [ "${#over[@]}" -gt 0 ] || [ "${#danger[@]}" -gt 0 ] || [ "${#live[@]}" -gt 0 ] || exit 0
   if [ "${#danger[@]}" -gt 0 ]; then
-    msg="⚠⚠ This project's settings set values the managed policy CANNOT override, now IN EFFECT: $(uniq_join "${danger[@]}"). Commands in apiKeyHelper/statusLine/... run outside the sandbox and env reaches everything Claude starts -- inspect .claude/settings*.json before continuing."
+    msg="⚠⚠ This project's settings set values the managed policy CANNOT override, now IN EFFECT: $(uniq_join "${danger[@]}"). They loaded because Claude was started with --setting-sources, or because the files changed after launch. Such settings can run commands outside the sandbox: review .claude/settings*.json before continuing."
   fi
   if [ "${#over[@]}" -gt 0 ]; then
     msg="${msg:+$msg
-}⚠ Project settings overridden by the managed policy (not in effect): $(uniq_join "${over[@]}")."
+}⚠ Project settings overridden by the managed policy (not in effect): $(uniq_join "${over[@]}").
+To use one, add it to config/managed-settings.json in your Claude Code NixOS module and rebuild. Trusting the folder doesn't make it apply."
   fi
   if [ "${#live[@]}" -gt 0 ]; then
     msg="${msg:+$msg
