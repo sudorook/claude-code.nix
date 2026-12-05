@@ -17,29 +17,23 @@ commands run without asking; everything else asks. On top of that:
   well (`.env.example` is meant to stay readable, see [Troubleshooting](troubleshooting.md)), as is
   reading `~/.claude/.credentials.json` and the OpenCode `auth.json`.
 - **Always asks**, even after a broad allow: `exec`, `bash -c`, `sh -c`,
-  `xargs`, `rm`, `find -delete/-exec`, `git -C/-c`, discarding git changes,
+  `xargs`, `find -delete/-exec`, `git -C/-c`, discarding git changes,
   network tools (`curl`, `wget`, `ssh`, `scp`, `rsync`), `systemctl`, `docker`,
-  `podman`, `home-manager`, and printing the environment.
+  `podman`, `home-manager`, and printing the environment. `rm` doesn't ask: the
+  sandbox already limits it to the project and `/tmp/claude-$UID`.
 - **Allowed**: the scratchpad root (`/tmp/claude-<uid>`) is an extra working
   directory, and edits under it don't ask. Deliberately _not_ all of `/tmp`,
   so Claude can't read or write other processes' temp files.
-- **Allowed**: read-only analyzers and check-mode formatters — `shellcheck`,
-  `ruff check`, `ty check`, `mypy`, `clang-tidy`, `cppcheck`, `scan-build`,
-  `cargo clippy`, `selene`, `statix check`, `deadnix`, `biome check`,
-  `tsc --noEmit`, `rubocop`, `r-lint`, `taplo lint`, `yamllint`, `actionlint`,
-  `hadolint`, `typos`, `gitleaks detect --no-git`, and the `--check`/`--diff`
-  forms of `prettier`, `alejandra`, `rustfmt`, `stylua`, `shfmt`, `air` and
-  `gersemi`. Without these, every lint run prompts.
-- **Still asks**: _mutating_ formatters (`prettier --write`, `alejandra`
-  without `--check`, …). The sandbox already confines writes to the working
-  directory, so prompting here buys **visibility**, not containment — a
-  formatter silently rewriting files you were never shown is exactly what
-  starting in plan mode exists to prevent.
-- Several allowed analyzers have a mutating flag reachable by appending an
-  argument (`ruff check --fix`, `cargo clippy --fix`, `clang-tidy --fix`,
-  `biome lint --write`, `rubocop -a`). Rather than fragmenting the allow list,
-  `Bash(*--fix*)`, `Bash(*--write*)`, `Bash(rubocop -a*)` and
-  `Bash(rubocop -A*)` sit in **ask**, which wins on precedence.
+- **Allowed**: analyzers and formatters, including the ones that rewrite files —
+  `shellcheck`, `ruff check`, `ruff format`, `ty check`, `mypy`, `clang-tidy`,
+  `clang-format`, `cppcheck`, `scan-build`, `cargo clippy`, `cargo fmt`,
+  `rustfmt`, `selene`, `stylua`, `statix check/fix`, `deadnix`, `alejandra`,
+  `biome check/lint/format/ci`, `prettier`, `tsc --noEmit`, `rubocop`, `r-lint`,
+  `air format`, `taplo check/lint/fmt`, `yamllint`, `yamlfmt`, `actionlint`,
+  `hadolint`, `shfmt`, `gersemi`, `typos` and `gitleaks detect --no-git`. Their
+  fix and write flags (`--fix`, `--write`, `-i`, `rubocop -a`) don't ask either.
+  The sandbox already limits what they can write to the project, and Git shows
+  what they changed.
 
 The new rules use the `Bash(cmd:*)` prefix form rather than the older
 `Bash(cmd *)` glob, because `:*` matches both the bare command and the command
