@@ -11,6 +11,8 @@
 # commands. So only keys known to be harmless or neutralised by the policy are
 # accepted; any other key, including ones future versions add, rejects the
 # project's configuration as a whole. Unreadable or odd files reject it too.
+# A file you approved with claude-approve (approve-settings.sh) passes as it is,
+# for as long as its contents stay exactly the same.
 #
 # Checked once, at launch: settings that change later (git pull in another
 # terminal, /cd to another folder) are not re-checked.
@@ -46,6 +48,8 @@ for d in "${dirs[@]}"; do
     [ -e "$f" ] || [ -L "$f" ] || continue
     [ -f "$f" ] && [ -r "$f" ] || reject
     [ -s "$f" ] || continue
+    # Approved with claude-approve, exactly as it is now: loads whatever it sets.
+    @approve@ --check "$f" && continue
     jq -es 'length == 1 and (.[0] | type == "object"
       and (keys - ["$schema", "permissions", "hooks", "model", "outputStyle", "language", "attribution", "includeCoAuthoredBy"] == [])
       and ((.permissions // {}) | type == "object"

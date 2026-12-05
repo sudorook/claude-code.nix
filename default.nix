@@ -42,6 +42,20 @@
     };
   };
 
+  # `claude-approve`: approves a project's own settings files, one whole file at
+  # a time, by hash; see approve-settings.sh. Installed next to `claude`.
+  approveSettings = pkgs.replaceVarsWith {
+    src = ./approve-settings.sh;
+    name = "claude-approve";
+    dir = "bin";
+    isExecutable = true;
+    replacements = {
+      shell = pkgs.runtimeShell;
+      path = lib.makeBinPath [pkgs.jq pkgs.git pkgs.coreutils pkgs.gnugrep pkgs.gawk];
+    };
+  };
+  approve = "${approveSettings}/bin/claude-approve";
+
   # SessionStart hook: warns when project settings files were ignored because
   # of --setting-sources user; see settings-notice.sh.
   settingsNotice = pkgs.replaceVarsWith {
@@ -52,6 +66,7 @@
     replacements = {
       shell = pkgs.runtimeShell;
       path = lib.makeBinPath [pkgs.jq pkgs.git pkgs.coreutils pkgs.gnused pkgs.findutils];
+      inherit approve;
     };
   };
 
@@ -65,6 +80,7 @@
       shell = pkgs.runtimeShell;
       path = lib.makeBinPath [pkgs.jq pkgs.git pkgs.coreutils];
       force = lib.optionalString cfg.ignoreProjectSettings "1";
+      inherit approve;
     };
   };
 
@@ -77,6 +93,7 @@
       shell = pkgs.runtimeShell;
       path = lib.makeBinPath [pkgs.git pkgs.jq pkgs.coreutils];
       policy = lib.optionalString (cfg.managedSettings != null) "1";
+      inherit approve;
     };
   };
 
@@ -158,7 +175,7 @@
 
   wrapped = pkgs.symlinkJoin {
     name = "claude-code-${cfg.package.version}";
-    paths = [cfg.package];
+    paths = [cfg.package approveSettings];
     nativeBuildInputs = [pkgs.makeWrapper];
     postBuild = ''
       # /run/current-system/sw/bin (where NixOS's PATH finds coreutils) can't be

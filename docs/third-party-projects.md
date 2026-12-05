@@ -14,17 +14,50 @@ plugins and MCP servers. Two layers limit them:
    project sets anything except a few harmless keys, Claude starts with
    `--setting-sources user`: none of the project's settings, skills, commands,
    agents or `CLAUDE.md` load, and the session opens with a warning. To load a
-   project you have reviewed anyway:
-   `claude --setting-sources user,project,local`.
+   project you've reviewed, approve its files (below), or start one session
+   with `claude --setting-sources user,project,local`.
+
+## Approving a project's settings
+
+`claude-approve`, installed next to `claude`, works like `direnv allow`. Run it in
+the project, in your own terminal:
+
+1. It shows each of the project's `.claude/settings.json` and
+   `settings.local.json`, in this folder and the folders above it.
+2. You approve them all, or none.
+3. Restart Claude in the project. The approved files load, and the session
+   opens with "Approved with claude-approve: …".
+
+An approval covers one whole file, exactly as it was shown: its path and SHA-256
+go in `~/.claude/approved-settings`. There's no approving single settings. Any
+change to the file, from a `git pull` or an edit, cancels the approval, and the
+project is rejected again until you re-run `claude-approve`.
+`claude-approve --revoke` removes the approvals for the project's files.
+
+What an approved file can and can't do:
+
+- **Sandbox settings apply.** Network sites in `sandbox.network.allowedDomains`
+  work too: Claude Code ignores a project's own sites while `strictAllowlist` is
+  on, so the launcher passes them in itself.
+- **Some keys can never be approved,** because they run commands outside the
+  sandbox or weaken it: `env`, `apiKeyHelper`, `statusLine`,
+  `subagentStatusLine`, `otelHeadersHelper`, the AWS and GCP credential helpers,
+  `fileSuggestion`, `sandbox.excludedCommands`,
+  `sandbox.enableWeakerNestedSandbox`, and any `sandbox.network` setting other
+  than `allowedDomains`. `claude-approve` refuses a file that sets one.
+- **Permission rules and hooks still have no effect.** The managed policy
+  accepts them only from itself.
+- **Claude can't approve anything.** Its Bash commands can't write to
+  `~/.claude`, and the policy denies it the list and the command.
 
 **This is separate from trusting a folder.** Claude Code's trust dialog asks once
 per folder whether to open the project at all, and remembers the answer. The two
 layers above apply to trusted folders too. `--setting-sources` lifts only the
 second layer, for that one session; the managed policy always applies. To make a
 project's permission rule or hook take effect, add it to
-`managed-settings.json` and rebuild. To allow network sites in a project, list
-them in `~/.claude/allowed-domains.json` (see
-[Sandboxing](sandbox.md#allowing-sites-in-a-project)), not in the project.
+`managed-settings.json` and rebuild. To allow network sites without adding a
+file to the project, list them in `~/.claude/allowed-domains.json` (see
+[Sandboxing](sandbox.md#allowing-sites-in-a-project)).
 
 **Claude's file tools** (Read, Edit, Write) run outside the sandbox, so the policy
 confines them separately: they can't read or write outside the project, in any

@@ -194,13 +194,19 @@ with a line listing the allowed sites.
   allows nothing.
 - Every other site stays blocked (`strictAllowlist`), and unlisted projects
   keep no network.
-- Only you can change the list. A project's own settings can't add sites, Bash
-  can't write to `~/.claude`, and the policy denies Claude's file tools access
-  to the file.
+- Only you can change the list. Bash can't write to `~/.claude`, and the policy
+  denies Claude's file tools access to the file.
 
-The launcher (`sandbox-guard.sh`) reads the file at startup and passes the
-sites to Claude Code with `--settings`, so changes take effect on the next
-start.
+Alternatively, keep the sites in the project, under
+`sandbox.network.allowedDomains` in its `.claude/settings.json`. They apply only
+after you approve that file with `claude-approve`, and stop applying when the
+file changes (see [Approving a project's
+settings](third-party-projects.md#approving-a-projects-settings)). Unapproved,
+a project's own sites are ignored.
+
+The launcher (`sandbox-guard.sh`) collects the sites from both places at startup
+and passes them to Claude Code with `--settings`, so changes take effect on the
+next start.
 
 Common package sites:
 

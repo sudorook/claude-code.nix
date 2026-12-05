@@ -265,6 +265,32 @@ else
   rm -rf "$nh"
 fi
 
+# ---- APPROVAL: claude-approve, per whole file --------------------------------
+# Approves by writing the list directly (claude-approve itself asks on the
+# terminal), then runs the launcher's own checks.
+echo "== APPROVAL (claude-approve)"
+bin=$(dirname -- "$(readlink -f "$(command -v claude)")")
+wrapper=$(readlink -f "$(command -v claude)")
+srcs=$(grep -o '/nix/store/[^ )'\''"]*-claude-project-sources' "$wrapper" | head -1)
+if [ ! -x "$bin/claude-approve" ] || [ -z "$srcs" ] || [ -z "$guard" ]; then
+  warn "claude-approve or the launcher checks not found; approval checks skipped"
+else
+  ah=$(mktemp -d) && mkdir -p "$ah/.claude" "$ah/p/.claude" && git -C "$ah/p" init -q
+  f="$ah/p/.claude/settings.json"
+  echo '{"sandbox": {"network": {"allowedDomains": ["approved.example.org"]}}}' >"$f"
+  check() { (cd "$ah/p" && printf '%s|%s' "$(HOME=$ah "$srcs")" \
+    "$(HOME=$ah "$guard" 2>/dev/null | jq -c '.sandbox.network.allowedDomains // []')"); }
+  approve() { printf '%s  %s\n' "$(sha256sum <"$1" | cut -d' ' -f1)" "$1" >>"$ah/.claude/approved-settings"; }
+  [ "$(check)" = '--setting-sources user|[]' ] && pass "unapproved project settings are rejected" || fail "unapproved: $(check)"
+  approve "$f"
+  [ "$(check)" = '|["approved.example.org"]' ] && pass "approved file loads, and its network sites apply" || fail "approved: $(check)"
+  echo '{"sandbox": {"network": {"allowedDomains": ["approved.example.org", "more.example.org"]}}}' >"$f"
+  [ "$(check)" = '--setting-sources user|[]' ] && pass "changing an approved file cancels the approval" || fail "changed: $(check)"
+  echo '{"apiKeyHelper": "touch /tmp/x"}' >"$f" && approve "$f"
+  [ "$(check)" = '--setting-sources user|[]' ] && pass "a file with apiKeyHelper can't be approved" || fail "apiKeyHelper: $(check)"
+  rm -rf "$ah"
+fi
+
 # ---- FEATURE: what should load (differs by design) -------------------------
 echo "== FEATURE (what loads; expectations per --expect $expect)"
 s=$(result start)

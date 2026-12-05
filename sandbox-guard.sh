@@ -15,7 +15,8 @@
 #              allow rule silences it. The Bash sandbox already confines those.
 #   blockReadsExemptPaths   the Nix store, which the file tools may still read.
 #              Claude Code accepts both only from --settings.
-#   allowedDomains   network sites for this project from ~/.claude/allowed-domains.json.
+#   allowedDomains   network sites for this project from ~/.claude/allowed-domains.json
+#              and from project settings files approved with claude-approve.
 #
 # Exits non-zero, which stops Claude from starting, if the managed policy that
 # holds the sandbox configuration is missing.
@@ -83,33 +84,51 @@ if [ "${#own}" -lt 180 ] && [ "${#own2}" -lt 180 ]; then
   done
 fi
 
-# Network sites the user allows for this project, from a file only they edit
-# (a project's own settings can't add sites while strictAllowlist is on). Keys
-# are folders, absolute or ~/, and apply to everything inside them. Values must
-# be plain host names, optionally *.-prefixed or with a :port; a bare * or
-# anything else is dropped. Any problem means no sites, never fewer protections.
+# Network sites for this project. A project's own settings can't add sites
+# while strictAllowlist is on, so they come from two places only you control:
+#  - ~/.claude/allowed-domains.json. Keys are folders, absolute or ~/, and apply
+#    to everything inside them.
+#  - sandbox.network.allowedDomains in project settings files approved with
+#    claude-approve, exactly as they are now (the same files the launcher checks).
+# Values must be plain host names, optionally *.-prefixed or with a :port; a
+# bare * or anything else is dropped. Any problem means fewer sites, never fewer
+# protections.
+cands='[]'
+home=$(realpath -m -- "$HOME")
+dirs=() d=$here
+while :; do
+  [ "$d" = "$home" ] || dirs+=("$d")
+  [ "$d" = / ] && break
+  d=$(dirname -- "$d")
+done
+[ -z "$top" ] || dirs+=("$(dirname -- "$common")")
+for d in "${dirs[@]}"; do
+  for f in "$d/.claude/settings.json" "$d/.claude/settings.local.json"; do
+    if ! [ -f "$f" ] || ! @approve@ --check "$f"; then continue; fi
+    if c=$(jq -c '.sandbox.network.allowedDomains // [] | if type == "array" then . else [.] end' "$f" 2>/dev/null); then
+      cands=$(jq -cn --argjson a "$cands" --argjson b "$c" '$a + $b')
+    fi
+  done
+done
 conf="$HOME/.claude/allowed-domains.json"
-domains='[]'
 if [ -e "$conf" ]; then
-  if sites=$(jq -c --arg here "$here" --arg pwd "$PWD" --arg home "$HOME" '
+  if c=$(jq -c --arg here "$here" --arg pwd "$PWD" --arg home "$HOME" '
       if type != "object" then error("not a JSON object") else . end
       | [to_entries[]
         | (.key | if startswith("~/") then $home + .[1:] else . end | sub("/+$"; "")) as $k
         | select($k != "" and ([$here, $pwd] | any(. == $k or startswith($k + "/"))))
-        | .value | if type == "array" then .[] else . end]
-      | {ok: map(select(type == "string" and
-            test("^(\\*\\.)?[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+(:[0-9]{1,5})?$"))) | unique,
-         bad: map(select(type != "string" or
-            (test("^(\\*\\.)?[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+(:[0-9]{1,5})?$") | not)) | tojson)}' \
-    "$conf" 2>/dev/null); then
-    domains=$(jq -c .ok <<<"$sites")
-    jq -r '.bad[]' <<<"$sites" | tr -cd '[:print:]\n' | while IFS= read -r b; do
-      echo "claude: ignoring $b in ~/.claude/allowed-domains.json: not a host name" >&2
-    done
+        | .value | if type == "array" then .[] else . end]' "$conf" 2>/dev/null); then
+    cands=$(jq -cn --argjson a "$cands" --argjson b "$c" '$a + $b')
   else
-    echo "claude: ~/.claude/allowed-domains.json is unreadable or not a JSON object; no network sites allowed" >&2
+    echo "claude: ~/.claude/allowed-domains.json is unreadable or not a JSON object; no sites from it" >&2
   fi
 fi
+host='^(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:[0-9]{1,5})?$'
+domains=$(jq -c --arg re "$host" 'map(select(type == "string" and test($re))) | unique' <<<"$cands" 2>/dev/null) || domains='[]'
+jq -r --arg re "$host" '.[] | select(type != "string" or (test($re) | not)) | tojson' <<<"$cands" 2>/dev/null |
+  tr -cd '[:print:]\n' | while IFS= read -r b; do
+  echo "claude: ignoring network site $b: not a host name" >&2
+done
 
 list() { jq -cn --args '$ARGS.positional | map("/" + .) | unique' "$@"; }
 jq -cn --argjson w "$(list "${write[@]}")" --argjson r "$(list "${read[@]}")" \
