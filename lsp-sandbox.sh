@@ -137,14 +137,24 @@ done < <(env -0)
 
 case "$name" in
 rust-analyzer)
-  # cargo's home is private and writable (locks, index caches); the shared
-  # registry and git checkouts are visible read-only, the user config too.
-  # Build output goes to the cache, never into the project.
+  # cargo's home is private and writable (locks, index caches), and the user
+  # config is visible. Build output goes to the cache, never into the project.
+  # Downloaded crates come from two places, merged read-only: ~/.cargo (your
+  # own cargo runs) and the project's CARGO_HOME under /tmp/claude-$UID
+  # (Claude's cargo, in a project allowed to reach crates.io).
   ch="$cache/cargo-home"
   mkdir -p "$ch/registry" "$ch/git" "$cache/target"
+  for sub in registry git; do
+    lower=()
+    for r in "$home/.cargo/$sub" "${CARGO_HOME:+$CARGO_HOME/$sub}"; do
+      [ -n "$r" ] && [ -d "$r" ] && [ ! -L "$r" ] && [ "$r" != "${lower[0]:-}" ] && lower+=("$r")
+    done
+    case ${#lower[@]} in
+      1) a+=(--ro-bind "${lower[0]}" "$ch/$sub") ;;
+      2) a+=(--overlay-src "${lower[0]}" --overlay-src "${lower[1]}" --ro-overlay "$ch/$sub") ;;
+    esac
+  done
   a+=(
-    --ro-bind-try "$home/.cargo/registry" "$ch/registry"
-    --ro-bind-try "$home/.cargo/git" "$ch/git"
     --ro-bind-try "$home/.cargo/config.toml" "$ch/config.toml"
     --setenv CARGO_HOME "$ch"
     --setenv CARGO_TARGET_DIR "$cache/target"

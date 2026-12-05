@@ -208,19 +208,50 @@ The launcher (`sandbox-guard.sh`) collects the sites from both places at startup
 and passes them to Claude Code with `--settings`, so changes take effect on the
 next start.
 
-Common package sites:
+#### Package registries
 
-| Language | Sites                                 |
-| -------- | ------------------------------------- |
-| npm      | `registry.npmjs.org`                  |
-| Python   | `pypi.org`, `files.pythonhosted.org`  |
-| Rust     | `index.crates.io`, `static.crates.io` |
-| Ruby     | `rubygems.org`, `index.rubygems.org`  |
-| Go       | `proxy.golang.org`, `sum.golang.org`  |
+Instead of listing a registry's hosts, name a preset with `@`:
 
-Install into the project (`node_modules`, `.venv`). Bash's home folder is
-temporary, so anything saved in `~/.cargo`, `~/go` or similar is gone by the next
-command; for those, use `cargo vendor` or `go mod vendor`.
+```json
+{
+  "~/Projects/mytool": ["@rust"],
+  "~/Projects/webapp": ["@npm", "@python"]
+}
+```
+
+| Preset       | Sites                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@rust`      | `crates.io`, `index.crates.io`, `static.crates.io`                                                                                                          |
+| `@python`    | `pypi.org`, `files.pythonhosted.org`                                                                                                                        |
+| `@npm`       | `registry.npmjs.org`, `registry.yarnpkg.com`                                                                                                                |
+| `@lua`       | `luarocks.org`                                                                                                                                              |
+| `@ruby`      | `rubygems.org`, `index.rubygems.org`                                                                                                                        |
+| `@go`        | `proxy.golang.org`, `sum.golang.org`                                                                                                                        |
+| `@r`         | `cloud.r-project.org`                                                                                                                                       |
+| `@github`    | `github.com`, `api.github.com`, `codeload.github.com`, `raw.githubusercontent.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` |
+| `@gitlab`    | `gitlab.com`                                                                                                                                                |
+| `@codeberg`  | `codeberg.org`                                                                                                                                              |
+| `@sourcehut` | `git.sr.ht`                                                                                                                                                 |
+| `@bitbucket` | `bitbucket.org`, `api.bitbucket.org`                                                                                                                        |
+
+Presets work in `allowed-domains.json` and in approved project files. Add or
+change them with the module's `networkPresets` option (a rebuild); an unknown
+name is ignored with a warning. Some packages fetch more than their registry:
+a LuaRocks rock or a Go module may download its source from GitHub, and a
+Python package may build from a source tarball. Add those hosts for that
+project only if you need them, or add a forge preset such as `@github`.
+
+The forge presets cover cloning, fetching, release downloads and raw files over
+HTTPS. Pushing doesn't work: the sandbox hides `~/.ssh` and your credential
+helpers, and SSH (`git@github.com:…`) doesn't go through the sandbox's proxy at
+all. Use `https://` URLs for Git dependencies (for example in `Cargo.toml` or
+`go.mod`). A forge serves anyone's content, so a project allowed one can fetch
+code or instructions from any repository on it.
+
+Downloads persist in Claude's own folder for the project, not in `~/.cargo`
+and the like (see [Configuration](configuration.md)), so they aren't
+fetched again on every command. Install project packages into the project
+(`node_modules`, `.venv`, `lua_modules`).
 
 The tradeoff: that project's Bash commands can reach those sites, and malicious
 code in it could use one to send project contents out. Avoid general-purpose

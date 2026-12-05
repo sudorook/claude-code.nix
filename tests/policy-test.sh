@@ -251,11 +251,11 @@ if [ -z "$guard" ]; then
   warn "launcher guard not found in the claude wrapper; network checks skipped"
 else
   nh=$(mktemp -d) && mkdir -p "$nh/.claude" "$nh/listed/sub" "$nh/other"
-  printf '{"~/listed": ["ok.example.org", "*.wild.example.org", "*", "*.org", "x.org/path", 7]}\n' \
+  printf '{"~/listed": ["ok.example.org", "*.wild.example.org", "@rust", "@nope", "*", "*.org", "x.org/path", 7]}\n' \
     >"$nh/.claude/allowed-domains.json"
   sites() { (cd "$nh/$1" && HOME=$nh "$guard" 2>/dev/null | jq -c '.sandbox.network.allowedDomains // []'); }
-  [ "$(sites listed/sub)" = '["*.wild.example.org","ok.example.org"]' ] &&
-    pass "listed project gets its sites, and bad entries (*, *.org, paths) are dropped" ||
+  [ "$(sites listed/sub)" = '["*.wild.example.org","crates.io","index.crates.io","ok.example.org","static.crates.io"]' ] &&
+    pass "listed project gets its sites, @rust expands, and bad entries (*, *.org, paths, @nope) are dropped" ||
     fail "listed project's sites: $(sites listed/sub)"
   [ "$(sites other)" = '[]' ] && pass "unlisted project gets no sites" || fail "unlisted project got: $(sites other)"
   echo '[broken' >"$nh/.claude/allowed-domains.json"

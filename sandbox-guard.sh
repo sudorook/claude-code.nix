@@ -123,6 +123,11 @@ if [ -e "$conf" ]; then
     echo "claude: ~/.claude/allowed-domains.json is unreadable or not a JSON object; no sites from it" >&2
   fi
 fi
+# "@rust" and the like expand to the hosts named in the module's networkPresets.
+if [ -r "@presets@" ]; then
+  cands=$(jq -c --slurpfile p "@presets@" 'map(if type == "string" and startswith("@")
+      then ($p[0][.[1:]] // ("unknown preset " + .)) else . end) | flatten' <<<"$cands" 2>/dev/null) || cands='[]'
+fi
 host='^(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:[0-9]{1,5})?$'
 domains=$(jq -c --arg re "$host" 'map(select(type == "string" and test($re))) | unique' <<<"$cands" 2>/dev/null) || domains='[]'
 jq -r --arg re "$host" '.[] | select(type != "string" or (test($re) | not)) | tojson' <<<"$cands" 2>/dev/null |

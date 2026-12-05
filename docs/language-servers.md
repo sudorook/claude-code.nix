@@ -77,7 +77,7 @@ Per-server adjustments, each needed to keep the server working:
 
 | Server             | Adjustment                                                                                                                                                                    |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| rust-analyzer      | Private `CARGO_HOME` in its cache; `~/.cargo/registry`, `git` and `config.toml` read-only; `CARGO_TARGET_DIR` in the cache; `CARGO_NET_OFFLINE`.                              |
+| rust-analyzer      | Private `CARGO_HOME` in its cache; `registry` and `git` from `~/.cargo` and Claude's per-project cargo folder, merged read-only; `config.toml` read-only; `CARGO_TARGET_DIR` in the cache; `CARGO_NET_OFFLINE`. |
 | ruby-lsp           | `<project>/.ruby-lsp` writable (its composed bundle); `GEM_PATH` exported so `bundle check` finds ruby-lsp itself instead of reaching for rubygems.org; `GEM_HOME` read-only. |
 | clangd             | `<project>/.cache/clangd` writable if it exists (background index); `~/.config/clangd` read-only.                                                                             |
 | pyright            | `~/.local/lib/python3*` read-only (user site-packages).                                                                                                                       |
@@ -87,8 +87,9 @@ Per-server adjustments, each needed to keep the server working:
 What you give up, all of it by design:
 
 - **Rust**: `Cargo.lock` must exist and be current, and crates must already be
-  in `~/.cargo/registry` — rust-analyzer can neither write the lockfile nor
-  download. Run `cargo build` (or `cargo fetch`) outside Claude once. It also
+  in `~/.cargo/registry` or in the project's download cache — rust-analyzer can
+  neither write the lockfile nor download. Run `cargo fetch` once, outside
+  Claude or, in a project allowed `"@rust"`, inside it. It also
   builds into its own target directory, so the first check compiles
   dependencies again.
 - **Ruby**: a project's gems must already be installed (`bundle install`

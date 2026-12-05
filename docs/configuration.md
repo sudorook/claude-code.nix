@@ -28,6 +28,7 @@ import instead.
 | `lspCommands`           | from `plugin.json`      | Binaries the build asserts are on `PATH`, and sandboxes                                                                 |
 | `managedSettings`       | `managed-settings.json` | Security policy installed in `/etc/claude-code/`; `null` installs none                                                  |
 | `ignoreProjectSettings` | `false`                 | Never load any project's settings, skills, agents or `CLAUDE.md`                                                        |
+| `networkPresets`        | registries, see below   | Named site groups (`"@rust"`) for [per-project network](sandbox.md#allowing-sites-in-a-project); add your own           |
 | `lspSandbox.enable`     | `true`                  | Run each `lspCommands` server in its own bubblewrap jail                                                                |
 | `lspSandbox.network`    | `[]`                    | LSP commands allowed network; see the warning in [Language-server sandbox](language-servers.md#language-server-sandbox) |
 
@@ -110,15 +111,19 @@ To install it for one user only:
   would otherwise fail certificate checks.
 - Sets `TZ` (only if unset) from `/etc/localtime`, and `TZDIR` to timezone data in
   the Nix store. The sandbox hides `/etc`, so commits would otherwise be in UTC.
-- Redirects `XDG_CACHE_HOME`, `npm_config_cache` and `GEM_SPEC_CACHE` to
-  `/tmp/claude-$UID/cache`. That path is both readable and writable inside the
-  Bash sandbox, so tools that insist on a writable cache work without widening
-  the sandbox policy. The directory is created mode 700, and `claude` refuses
-  to start if `/tmp/claude-$UID` or the cache belongs to another user (`/tmp`
-  is world-writable, so another account could pre-create it).
-  `CARGO_HOME` is deliberately _not_ redirected: the global
-  cargo cache is useful precisely because it is already populated, and the
-  sandbox blocks all network egress, so a fresh cache could never fill.
+- Redirects `XDG_CACHE_HOME` and `GEM_SPEC_CACHE` to `/tmp/claude-$UID/cache`.
+  That path is both readable and writable inside the Bash sandbox, so tools
+  that insist on a writable cache work without widening the sandbox policy.
+  The directory is created mode 700, and `claude` refuses to start if
+  `/tmp/claude-$UID` or the cache belongs to another user (`/tmp` is
+  world-writable, so another account could pre-create it).
+- Points the package managers' download caches (`CARGO_HOME`, `GOMODCACHE`,
+  `PIP_CACHE_DIR`, `UV_CACHE_DIR`, `npm_config_cache`) at Claude's own folder
+  for the project, `/tmp/claude-$UID/<project path with dashes>`. Bash can't
+  read `~/.cargo` and the like anyway. Keeping downloads per project means one
+  project's build scripts can't tamper with packages another project uses: the
+  launcher hides other projects' folders from Bash. rust-analyzer sees these
+  crates as well as `~/.cargo`'s.
 - Asserts at build time that every `command` named by an enabled LSP plugin
   resolves on the wrapped `PATH`, failing the rebuild with
   `LSP commands not on PATH: …` otherwise. This catches package-attribute vs

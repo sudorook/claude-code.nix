@@ -93,6 +93,7 @@
       shell = pkgs.runtimeShell;
       path = lib.makeBinPath [pkgs.git pkgs.jq pkgs.coreutils];
       policy = lib.optionalString (cfg.managedSettings != null) "1";
+      presets = pkgs.writeText "claude-network-presets.json" (builtins.toJSON cfg.networkPresets);
       inherit approve;
     };
   };
@@ -201,8 +202,9 @@
         --run 'c="/tmp/claude-$UID/cache"; (umask 077 && mkdir -p "$c") && chmod 700 "$c"' \
         --run '[ -O "/tmp/claude-$UID" ] && [ -O "$c" ] || { echo "claude: /tmp/claude-$UID is not owned by you; refusing to start" >&2; exit 1; }' \
         --run 'export XDG_CACHE_HOME="''${XDG_CACHE_HOME:-$c}"' \
-        --run 'export npm_config_cache="$c/npm"' \
         --run 'export GEM_SPEC_CACHE="$c/gem"' \
+        --run 'p=$(pwd -P); p="/tmp/claude-$UID/''${p//[^a-zA-Z0-9]/-}"' \
+        --run 'export CARGO_HOME="$p/cargo" GOMODCACHE="$p/go-mod" PIP_CACHE_DIR="$p/pip" UV_CACHE_DIR="$p/uv" npm_config_cache="$p/npm"' \
         --run '__claude_guard=$(${sandboxGuard})' \
         --run 'export CLAUDE_ALLOWED_DOMAINS="$(printf %s "$__claude_guard" | ${pkgs.jq}/bin/jq -r "(.sandbox.network.allowedDomains // []) | join(\" \")" 2>/dev/null)"' \
         --run '__claude_src=$(${projectSources} "$@") || __claude_src="--setting-sources user"' \
@@ -287,6 +289,36 @@ in {
         Managed settings outrank every other source, so a repository's
         .claude/settings.json can't loosen them, and root owns the file, so
         neither Claude nor its Bash can edit it. null installs nothing.
+      '';
+    };
+    networkPresets = mkOption {
+      type = types.attrsOf (types.listOf types.str);
+      default = {
+        rust = ["crates.io" "index.crates.io" "static.crates.io"];
+        python = ["pypi.org" "files.pythonhosted.org"];
+        npm = ["registry.npmjs.org" "registry.yarnpkg.com"];
+        lua = ["luarocks.org"];
+        ruby = ["rubygems.org" "index.rubygems.org"];
+        go = ["proxy.golang.org" "sum.golang.org"];
+        r = ["cloud.r-project.org"];
+        github = [
+          "github.com"
+          "api.github.com"
+          "codeload.github.com"
+          "raw.githubusercontent.com"
+          "objects.githubusercontent.com"
+          "release-assets.githubusercontent.com"
+        ];
+        gitlab = ["gitlab.com"];
+        codeberg = ["codeberg.org"];
+        sourcehut = ["git.sr.ht"];
+        bitbucket = ["bitbucket.org" "api.bitbucket.org"];
+      };
+      description = ''
+        Named groups of network sites. A project's entry in
+        ~/.claude/allowed-domains.json (or an approved project settings file)
+        can say "@rust" instead of listing the hosts. Merges with the defaults;
+        add your own names freely.
       '';
     };
     ignoreProjectSettings = mkOption {

@@ -39,11 +39,11 @@ directory`**: the running `claude` predates the wrapper's `CLAUDE_CODE_SHELL`.
   from `sandbox.filesystem.allowRead`. R's `utils` loads via `system()`. The
   language server is unaffected: its own sandbox provides `/bin/sh`.
 - **`cargo clippy` fails on a project with dependencies**: the sandbox blocks
-  network egress and confines writes to the working directory, so cargo can
-  neither fetch nor lock its registry cache. Use `--offline` if the crates are
-  already vendored, otherwise run it in `nix develop` outside Claude.
-  rust-analyzer is offline too, but has its own writable cargo home, so it
-  works whenever the crates are already in `~/.cargo/registry`.
+  network egress, so cargo can't fetch crates. Allow `"@rust"` for the project
+  (see [Package registries](sandbox.md#package-registries)), use `--offline`
+  if the crates are vendored, or run it outside Claude. rust-analyzer stays
+  offline either way; it works whenever the crates are in `~/.cargo/registry`
+  or were downloaded by Claude's cargo for that project.
 - **clangd reports `'stdio.h' file not found`**: on NixOS the system include
   paths come from the cc-wrapper's `NIX_CFLAGS_COMPILE`, which clangd never
   sees. `clang` is on `PATH` so simple files compile, but real projects need a
