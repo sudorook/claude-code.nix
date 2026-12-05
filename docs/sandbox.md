@@ -215,14 +215,13 @@ Two behaviours that look like bugs but aren't:
   the mount points leading to the working directory — `~` lists a handful of
   entries and `~/Projects` shows only the current project, with sibling
   projects invisible rather than merely unreadable.
-- **Dotfiles appear in the working directory that aren't on disk.**
-  `ls -A` may list `.bashrc`, `.zshrc`, `.gitconfig`, `.mcp.json`,
-  `.vscode`, `.idea` and similar. These are zero-byte, unreadable
-  placeholders the sandbox binds over names that could leak config or
-  secrets. They are not real files — the `Read` tool, which runs in-process
-  and bypasses the sandbox, correctly reports them as nonexistent. The
-  practical consequence: if this repo ever gains a real `.mcp.json` or
-  `.vscode/`, Bash won't be able to read it, though `Read` will.
+- **Empty dotfiles appear in the project**: `.bashrc`, `.zshrc`, `.gitconfig`,
+  `.mcp.json`, `.vscode`, `.idea` and similar. The sandbox blocks these names so
+  that a command can't plant a file another program later runs. Where one doesn't
+  exist, it creates an empty file to block, and removes it when the command ends.
+  An interrupted command can leave them behind. With no Claude session open in the
+  project, delete them from its folder with
+  `find . -maxdepth 1 -type f -name '.*' -empty -perm 444 -delete`.
 
 Globs are supported, which is why the scratchpad grant is `//tmp/claude-*`
 rather than a hardcoded uid — the real root is uid-suffixed

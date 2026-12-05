@@ -101,7 +101,6 @@
       "Bash(*--write*)",
       "Bash(rubocop -a*)",
       "Bash(rubocop -A*)",
-      "Bash(env *)",
       "Bash(exec *)",
       "Bash(bash -c *)",
       "Bash(sh -c *)",

@@ -16,7 +16,7 @@ commands run without asking; everything else asks. On top of that:
   touch credential files or environment dumps. Reading `.env` files is denied as
   well (`.env.example` is meant to stay readable, see [Troubleshooting](troubleshooting.md)), as is
   reading `~/.claude/.credentials.json` and the OpenCode `auth.json`.
-- **Always asks**, even after a broad allow: `env`, `exec`, `bash -c`, `sh -c`,
+- **Always asks**, even after a broad allow: `exec`, `bash -c`, `sh -c`,
   `xargs`, `rm`, `find -delete/-exec`, `git -C/-c`, discarding git changes,
   network tools (`curl`, `wget`, `ssh`, `scp`, `rsync`), `systemctl`, `docker`,
   `podman`, `home-manager`, and printing the environment.

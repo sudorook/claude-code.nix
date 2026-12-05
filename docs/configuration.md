@@ -104,6 +104,8 @@ To install it for one user only:
   `~/.npm/bin`, `~/.cargo/bin` and `~/.local/share/gem/*/bin`, which sit far
   ahead of the appended tools. See [Troubleshooting](troubleshooting.md).
 - Sets `RUST_SRC_PATH` (only if unset) so rust-analyzer finds the std sources.
+- Sets `TZ` (only if unset) from `/etc/localtime`, and `TZDIR` to timezone data in
+  the Nix store. The sandbox hides `/etc`, so commits would otherwise be in UTC.
 - Redirects `XDG_CACHE_HOME`, `npm_config_cache` and `GEM_SPEC_CACHE` to
   `/tmp/claude-$UID/cache`. That path is both readable and writable inside the
   Bash sandbox, so tools that insist on a writable cache work without widening

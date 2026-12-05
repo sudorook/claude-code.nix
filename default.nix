@@ -178,6 +178,8 @@
         --suffix PATH : /nix/var/nix/profiles/system/sw/bin \
         --suffix PATH : ${lib.makeBinPath finalTools} \
         --set-default RUST_SRC_PATH ${pkgs.rustPlatform.rustLibSrc} \
+        --set TZDIR ${pkgs.tzdata}/share/zoneinfo \
+        --run 'tz=$(${pkgs.coreutils}/bin/readlink -f /etc/localtime || true); case "$tz" in */zoneinfo/*) export TZ="''${TZ:-''${tz##*/zoneinfo/}}" ;; esac' \
         --run 'c="/tmp/claude-$UID/cache"; (umask 077 && mkdir -p "$c") && chmod 700 "$c"' \
         --run '[ -O "/tmp/claude-$UID" ] && [ -O "$c" ] || { echo "claude: /tmp/claude-$UID is not owned by you; refusing to start" >&2; exit 1; }' \
         --run 'export XDG_CACHE_HOME="''${XDG_CACHE_HOME:-$c}"' \
