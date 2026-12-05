@@ -103,9 +103,9 @@ broken: `utils` loads via
 installed. `make`, `bear`, `scan-build` and `gdb`'s `run` (which defaults to
 `startup-with-shell on`) fail for the same reason.
 
-There is still no carve-out for `/etc` — verified empty inside the sandbox, and
-since all network egress is blocked, the usual TLS-certificate and DNS
-carve-outs would protect capabilities that cannot be exercised anyway.
+There is still no carve-out for `/etc` — verified empty inside the sandbox.
+For allowed sites, the wrapper points `SSL_CERT_FILE` at the certificate bundle
+in the Nix store instead, and the sandbox's proxy does the DNS lookups.
 
 **`/proc` is a different story than this file previously claimed.** bubblewrap
 mounts a fresh procfs into the namespace regardless of `sandbox.filesystem`, so
@@ -159,7 +159,8 @@ unlisted host makes Claude Code _ask_ you, per host; with it, the request is
 refused outright — stricter and one prompt fewer. It is only honoured from
 user, managed or `--settings` settings, and while it is on, `allowedDomains`
 entries from a repo's `.claude/settings.json` are ignored, so a cloned project
-can't open the network either. In-process tools (WebFetch, WebSearch) are not
+can't open the network either (see [Allowing sites in a
+project](#allowing-sites-in-a-project)). In-process tools (WebFetch, WebSearch) are not
 affected. The failures look like this:
 
 `npm install`/`ci`, `yarn`, `pnpm install`, `bundle install`, `gem install`,
@@ -169,41 +170,55 @@ affected. The failures look like this:
 `claude plugin install` from a remote marketplace. Run those outside the
 sandbox.
 
-### Allowing package downloads later
+### Allowing sites in a project
 
-Network access is off on purpose. If running installs yourself becomes a
-nuisance, allow only the package sites you need:
+Network access is off on purpose. To let Bash reach particular sites in
+particular projects, list them in `~/.claude/allowed-domains.json`, keyed by
+project folder:
 
-1. Add them to `sandbox.network.allowedDomains` in `managed-settings.json`, and
-   to the same list in `settings.json` to keep the two in step:
+```json
+{
+  "~/Projects/beachams": ["ecos.fws.gov", "*.wikimedia.org"],
+  "~/Projects/webapp": ["registry.npmjs.org"]
+}
+```
 
-   ```json
-   "allowedDomains": ["registry.npmjs.org"]
-   ```
+Then restart Claude in that project. No rebuild is needed. The session opens
+with a line listing the allowed sites.
 
-   | Language | Sites                                 |
-   | -------- | ------------------------------------- |
-   | npm      | `registry.npmjs.org`                  |
-   | Python   | `pypi.org`, `files.pythonhosted.org`  |
-   | Rust     | `index.crates.io`, `static.crates.io` |
-   | Ruby     | `rubygems.org`, `index.rubygems.org`  |
-   | Go       | `proxy.golang.org`, `sum.golang.org`  |
+- A folder covers itself and everything inside it. Keys are absolute paths or
+  start with `~/`.
+- Entries are host names, optionally with a leading `*.` (`*.wikimedia.org`) or
+  a port (`example.org:8443`). Anything else, such as a bare `*`, `*.org` or a
+  URL with a path, is ignored with a warning when Claude starts. A broken file
+  allows nothing.
+- Every other site stays blocked (`strictAllowlist`), and unlisted projects
+  keep no network.
+- Only you can change the list. A project's own settings can't add sites, Bash
+  can't write to `~/.claude`, and the policy denies Claude's file tools access
+  to the file.
 
-   Leave `strictAllowlist` on, so every other site stays blocked.
+The launcher (`sandbox-guard.sh`) reads the file at startup and passes the
+sites to Claude Code with `--settings`, so changes take effect on the next
+start.
 
-2. Run `nixos-rebuild switch`, copy `settings.json` to `~/.claude/`, and restart
-   Claude.
-3. Ask Claude to install a small package to check it. This setup hasn't been
-   tested with any site allowed.
+Common package sites:
+
+| Language | Sites                                 |
+| -------- | ------------------------------------- |
+| npm      | `registry.npmjs.org`                  |
+| Python   | `pypi.org`, `files.pythonhosted.org`  |
+| Rust     | `index.crates.io`, `static.crates.io` |
+| Ruby     | `rubygems.org`, `index.rubygems.org`  |
+| Go       | `proxy.golang.org`, `sum.golang.org`  |
 
 Install into the project (`node_modules`, `.venv`). Bash's home folder is
 temporary, so anything saved in `~/.cargo`, `~/go` or similar is gone by the next
 command; for those, use `cargo vendor` or `go mod vendor`.
 
-The tradeoff: every project's Bash commands can then reach those sites, and
-malicious code could use one to send project contents out. Avoid general-purpose
-sites such as `github.com`, where that is easier. To undo it, empty both lists,
-then repeat step 2.
+The tradeoff: that project's Bash commands can reach those sites, and malicious
+code in it could use one to send project contents out. Avoid general-purpose
+sites such as `github.com`, where that is easier.
 
 ### Not bugs
 

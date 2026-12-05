@@ -22,7 +22,9 @@ per folder whether to open the project at all, and remembers the answer. The two
 layers above apply to trusted folders too. `--setting-sources` lifts only the
 second layer, for that one session; the managed policy always applies. To make a
 project's permission rule or hook take effect, add it to
-`managed-settings.json` and rebuild.
+`managed-settings.json` and rebuild. To allow network sites in a project, list
+them in `~/.claude/allowed-domains.json` (see
+[Sandboxing](sandbox.md#allowing-sites-in-a-project)), not in the project.
 
 **Claude's file tools** (Read, Edit, Write) run outside the sandbox, so the policy
 confines them separately: they can't read or write outside the project, in any

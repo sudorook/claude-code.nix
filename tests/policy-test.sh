@@ -243,6 +243,28 @@ im=$(init start | jq -r '.permissionMode // empty')
 [[ $(toolout stdin) == *STDIN-OK* ]] && pass "a script on stdin runs without a permission prompt" ||
   fail "a script on stdin needs a permission prompt (see $logs/stdin.jsonl)"
 
+# ---- NETWORK: per-project sites from ~/.claude/allowed-domains.json ---------
+# Runs the launcher's guard directly, with a throwaway home folder.
+echo "== NETWORK (~/.claude/allowed-domains.json)"
+guard=$(grep -o '/nix/store/[^ )'\''"]*-claude-sandbox-guard' "$(readlink -f "$(command -v claude)")" | head -1)
+if [ -z "$guard" ]; then
+  warn "launcher guard not found in the claude wrapper; network checks skipped"
+else
+  nh=$(mktemp -d) && mkdir -p "$nh/.claude" "$nh/listed/sub" "$nh/other"
+  printf '{"~/listed": ["ok.example.org", "*.wild.example.org", "*", "*.org", "x.org/path", 7]}\n' \
+    >"$nh/.claude/allowed-domains.json"
+  sites() { (cd "$nh/$1" && HOME=$nh "$guard" 2>/dev/null | jq -c '.sandbox.network.allowedDomains // []'); }
+  [ "$(sites listed/sub)" = '["*.wild.example.org","ok.example.org"]' ] &&
+    pass "listed project gets its sites, and bad entries (*, *.org, paths) are dropped" ||
+    fail "listed project's sites: $(sites listed/sub)"
+  [ "$(sites other)" = '[]' ] && pass "unlisted project gets no sites" || fail "unlisted project got: $(sites other)"
+  echo '[broken' >"$nh/.claude/allowed-domains.json"
+  out=$(cd "$nh/listed" && HOME=$nh "$guard" 2>/dev/null)
+  [ "$(jq -c '[.sandbox.network.allowedDomains // [], .permissions.blockFileToolReadsOutsideWorkingDirectories]' <<<"$out")" = '[[],true]' ] &&
+    pass "broken file allows no sites and keeps the other protections" || fail "broken file gave: $out"
+  rm -rf "$nh"
+fi
+
 # ---- FEATURE: what should load (differs by design) -------------------------
 echo "== FEATURE (what loads; expectations per --expect $expect)"
 s=$(result start)

@@ -128,6 +128,7 @@
       "Read(~/.claude/.credentials.json)",
       "Read(~/.local/share/opencode/auth.json)",
       "Edit(//tmp/claude-*/claude-settings-*.json)",
+      "Edit(~/.claude/allowed-domains.json)",
       "Read(~/.ssh/**)",
       "Read(~/.gnupg/**)",
       "Read(~/.aws/**)",

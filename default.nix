@@ -179,6 +179,7 @@
         --suffix PATH : ${lib.makeBinPath finalTools} \
         --set-default RUST_SRC_PATH ${pkgs.rustPlatform.rustLibSrc} \
         --set TZDIR ${pkgs.tzdata}/share/zoneinfo \
+        --run 'ca=$(${pkgs.coreutils}/bin/readlink -f /etc/ssl/certs/ca-certificates.crt || true); case "$ca" in /nix/store/*) ;; *) ca=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt ;; esac; export SSL_CERT_FILE="$ca" NIX_SSL_CERT_FILE="$ca"' \
         --run 'tz=$(${pkgs.coreutils}/bin/readlink -f /etc/localtime || true); case "$tz" in */zoneinfo/*) export TZ="''${TZ:-''${tz##*/zoneinfo/}}" ;; esac' \
         --run 'c="/tmp/claude-$UID/cache"; (umask 077 && mkdir -p "$c") && chmod 700 "$c"' \
         --run '[ -O "/tmp/claude-$UID" ] && [ -O "$c" ] || { echo "claude: /tmp/claude-$UID is not owned by you; refusing to start" >&2; exit 1; }' \
@@ -186,6 +187,7 @@
         --run 'export npm_config_cache="$c/npm"' \
         --run 'export GEM_SPEC_CACHE="$c/gem"' \
         --run '__claude_guard=$(${sandboxGuard})' \
+        --run 'export CLAUDE_ALLOWED_DOMAINS="$(printf %s "$__claude_guard" | ${pkgs.jq}/bin/jq -r "(.sandbox.network.allowedDomains // []) | join(\" \")" 2>/dev/null)"' \
         --run '__claude_src=$(${projectSources} "$@") || __claude_src="--setting-sources user"' \
         --run 'if [ -n "$__claude_src" ]; then export CLAUDE_IGNORE_PROJECT_SETTINGS=1; else unset CLAUDE_IGNORE_PROJECT_SETTINGS; fi' \
         --add-flags '$__claude_src' \

@@ -71,22 +71,25 @@ done
 
 uniq_join() { printf '%s\n' "$@" | sort -u | paste -sd'|' | sed 's/|/, /g'; }
 msg="" ctx=""
-if [ -n "$ignoring" ]; then
-  [ "${#ignored[@]}" -gt 0 ] || exit 0
+if [ -n "$ignoring" ] && [ "${#ignored[@]}" -gt 0 ]; then
   list=$(printf '  - %s\n' "${ignored[@]}")
-  what="settings"
-  case "$list" in *sandbox*) what="settings, including SANDBOX settings" ;; esac
+  what="settings" net=""
+  case "$list" in *sandbox*)
+    what="settings, including SANDBOX settings"
+    net="
+Network sites for this project go in ~/.claude/allowed-domains.json, not in the project (see docs/sandbox.md)."
+    ;;
+  esac
   msg="⚠⚠ REJECTED this project's Claude $what:
 $list
 None of it is in effect, and the project's skills, commands, agents and CLAUDE.md didn't load either.
 To use them: review the files above, then start this one session with
     claude --setting-sources user,project,local
-Trusting the folder is separate: it lets Claude Code open the project, but doesn't lift this check."
+Trusting the folder is separate: it lets Claude Code open the project, but doesn't lift this check.$net"
   ctx="Project Claude configuration exists but was NOT loaded (Claude Code started with --setting-sources user by the user's NixOS configuration):
 $list
 If the user expects any of it to be in effect, tell them it was ignored and why."
-else
-  [ "${#over[@]}" -gt 0 ] || [ "${#danger[@]}" -gt 0 ] || [ "${#live[@]}" -gt 0 ] || exit 0
+elif [ -z "$ignoring" ] && { [ "${#over[@]}" -gt 0 ] || [ "${#danger[@]}" -gt 0 ] || [ "${#live[@]}" -gt 0 ]; }; then
   if [ "${#danger[@]}" -gt 0 ]; then
     msg="⚠⚠ This project's settings set values the managed policy CANNOT override, now IN EFFECT: $(uniq_join "${danger[@]}"). They loaded because Claude was started with --setting-sources, or because the files changed after launch. Such settings can run commands outside the sandbox: review .claude/settings*.json before continuing."
   fi
@@ -103,6 +106,17 @@ To use one, add it to managed-settings.json in your Claude Code NixOS module and
 $msg
 If the user expects an overridden project setting (a permission rule, hook, sandbox change) to apply, tell them the managed policy overrides it."
 fi
+
+# Network sites the launcher allowed from ~/.claude/allowed-domains.json.
+sites=$(printf '%s' "${CLAUDE_ALLOWED_DOMAINS:-}" | tr -cd '[:alnum:] .*:-' | tr -s ' ')
+sites=${sites# } sites=${sites% }
+if [ -n "$sites" ]; then
+  msg="${msg:+$msg
+}Network allowed in this project (from ~/.claude/allowed-domains.json): ${sites// /, }"
+  ctx="${ctx:+$ctx
+}Bash commands may reach these sites and no others: ${sites// /, }. To change the list, the user edits ~/.claude/allowed-domains.json and restarts Claude."
+fi
+[ -n "$msg" ] || exit 0
 
 jq -n --arg m "$msg" --arg c "$ctx" \
   '{systemMessage: $m, hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $c}}'

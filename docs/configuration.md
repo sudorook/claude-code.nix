@@ -104,6 +104,10 @@ To install it for one user only:
   `~/.npm/bin`, `~/.cargo/bin` and `~/.local/share/gem/*/bin`, which sit far
   ahead of the appended tools. See [Troubleshooting](troubleshooting.md).
 - Sets `RUST_SRC_PATH` (only if unset) so rust-analyzer finds the std sources.
+- Sets `SSL_CERT_FILE` and `NIX_SSL_CERT_FILE` to the store path of the system's
+  certificate bundle (falling back to `pkgs.cacert`). The sandbox hides
+  `/etc/ssl`, so HTTPS to [allowed sites](sandbox.md#allowing-sites-in-a-project)
+  would otherwise fail certificate checks.
 - Sets `TZ` (only if unset) from `/etc/localtime`, and `TZDIR` to timezone data in
   the Nix store. The sandbox hides `/etc`, so commits would otherwise be in UTC.
 - Redirects `XDG_CACHE_HOME`, `npm_config_cache` and `GEM_SPEC_CACHE` to
