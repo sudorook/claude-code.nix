@@ -1,0 +1,23 @@
+{
+  "name": "Nightfox",
+  "base": "dark",
+  "overrides": {
+    "claude": "#63cdcf",
+    "claudeShimmer": "#7ad5d6",
+    "text": "#cdcecf",
+    "inverseText": "#192330",
+    "inactive": "#707178",
+    "subtle": "#575860",
+    "suggestion": "#719cd6",
+    "permission": "#719cd6",
+    "permissionShimmer": "#86abdc",
+    "remember": "#9d79d6",
+    "success": "#81b29a",
+    "error": "#c94f6d",
+    "warning": "#dbc074",
+    "warningShimmer": "#e0c989",
+    "promptBorder": "#707178",
+    "planMode": "#9d79d6",
+    "userMessageBackground": "#2b3b51"
+  }
+}

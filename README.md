@@ -13,19 +13,19 @@ Claude Code is configured to sign in with a Claude subscription (Pro/Max).
 
 ## Layout
 
-| Path                    | Purpose                                                                                            |
-| ----------------------- | -------------------------------------------------------------------------------------------------- |
-| `default.nix`           | NixOS module `programs.claude-code`                                                                |
-| `managed-settings.json` | security policy; the module installs it as `/etc/claude-code/managed-settings.json`                |
-| `settings.json`         | preferences and plugins; goes to `~/.claude/settings.json`                                         |
-| `ask-rules.json`        | commands that always ask; the launcher passes them per project                                     |
-| `themes/nightfox.json`  | goes to `~/.claude/themes/nightfox.json` (not in the repo yet; copy it in from `~/.claude/themes`) |
-| `user/CLAUDE.md`        | instructions for every session (commit style); goes to `~/.claude/CLAUDE.md`                       |
-| `skills/`               | goes to `~/.claude/skills/`: `commit-dates`                                                        |
-| `install.sh`            | copies the files above into `~/.claude`; `--reset` also removes what the repo doesn't ship         |
-| `docs/`                 | reference documentation, listed at the end of this page                                            |
-| `tests/`                | checks for the sandboxes and the policy; run them in a normal terminal                             |
-| `marketplace/`          | goes to `~/.claude/marketplace/`: local plugin marketplace `local-plugins` with the `lsp-servers` plugin  |
+| Path                    | Purpose                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| `default.nix`           | NixOS module `programs.claude-code`                                                               |
+| `managed-settings.json` | security policy; the module installs it as `/etc/claude-code/managed-settings.json`               |
+| `settings.json`         | preferences and plugins; goes to `~/.claude/settings.json`                                        |
+| `ask-rules.json`        | commands that always ask; the launcher passes them per project                                    |
+| `themes/nightfox.json`  | goes to `~/.claude/themes/nightfox.json`                                                          |
+| `user/CLAUDE.md`        | instructions for every session (commit style); goes to `~/.claude/CLAUDE.md`                      |
+| `skills/`               | goes to `~/.claude/skills/`: `commit-dates`                                                       |
+| `install.sh`            | copies the files above into `~/.claude`; `--reset` also removes what the repo doesn't ship        |
+| `docs/`                 | reference documentation, listed at the end of this page                                           |
+| `tests/`                | checks for the sandboxes and the policy; run them in a normal terminal                            |
+| `marketplace/`          | goes to `~/.claude/marketplace/`: local plugin marketplace `local-plugins` with the `lsp-servers` plugin |
 
 ## 1. Install the package (NixOS)
 
