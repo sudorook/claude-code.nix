@@ -13,18 +13,19 @@ Claude Code is configured to sign in with a Claude subscription (Pro/Max).
 
 ## Layout
 
-| Path                    | Purpose                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------- |
-| `default.nix`           | NixOS module `programs.claude-code`                                                               |
-| `managed-settings.json` | security policy; the module installs it as `/etc/claude-code/managed-settings.json`               |
-| `ask-rules.json`        | commands that always ask; the launcher passes them per project                                    |
-| `settings.json`         | preferences and plugins; goes to `~/.claude/settings.json`                                        |
-| `themes/nightfox.json`  | goes to `~/.claude/themes/nightfox.json`                                                          |
-| `user/CLAUDE.md`        | instructions for every session (commit style); goes to `~/.claude/CLAUDE.md`                      |
-| `skills/`               | goes to `~/.claude/skills/`: `commit-dates`                                                       |
-| `docs/`                 | reference documentation, listed at the end of this page                                           |
-| `tests/`                | checks for the sandboxes and the policy; run them in a normal terminal                            |
-| `marketplace/`          | goes to `~/.claude/marketplace/`: local plugin marketplace `local-plugins` with the `lsp-servers` plugin |
+| Path                    | Purpose                                                                                            |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `default.nix`           | NixOS module `programs.claude-code`                                                                |
+| `managed-settings.json` | security policy; the module installs it as `/etc/claude-code/managed-settings.json`                |
+| `settings.json`         | preferences and plugins; goes to `~/.claude/settings.json`                                         |
+| `ask-rules.json`        | commands that always ask; the launcher passes them per project                                     |
+| `themes/nightfox.json`  | goes to `~/.claude/themes/nightfox.json` (not in the repo yet; copy it in from `~/.claude/themes`) |
+| `user/CLAUDE.md`        | instructions for every session (commit style); goes to `~/.claude/CLAUDE.md`                       |
+| `skills/`               | goes to `~/.claude/skills/`: `commit-dates`                                                        |
+| `install.sh`            | copies the files above into `~/.claude`; `--reset` also removes what the repo doesn't ship         |
+| `docs/`                 | reference documentation, listed at the end of this page                                            |
+| `tests/`                | checks for the sandboxes and the policy; run them in a normal terminal                             |
+| `marketplace/`          | goes to `~/.claude/marketplace/`: local plugin marketplace `local-plugins` with the `lsp-servers` plugin  |
 
 ## 1. Install the package (NixOS)
 
@@ -47,28 +48,31 @@ launcher that `nixos-rebuild` installs, not in `settings.json`. `settings.json` 
 `sandbox` block, so that booting an older NixOS generation without the policy
 file doesn't leave Claude unsandboxed. Keep the two blocks in step.
 
+In your own terminal (Claude's Bash can't write to `~/.claude`):
+
 ```sh
-# from this folder
-mkdir -p ~/.claude/themes
-cp settings.json ~/.claude/
-cp themes/nightfox.json ~/.claude/themes/
-cp -rT marketplace ~/.claude/marketplace
-cp user/CLAUDE.md ~/.claude/
-mkdir -p ~/.claude/skills && cp -rT skills ~/.claude/skills
+./install.sh                    # add and update the files listed above
+./install.sh --reset            # also move out config the repo doesn't ship
+./install.sh --reset --dry-run  # only show what a reset would change
 ```
 
-These files are copied, not symlinked from the Nix store, because Claude Code
+Every file the script replaces or removes goes to `~/.claude-backups/<date-time>/`
+first. It never touches credentials, transcripts, memory, history, plugin caches,
+`approved-settings` or `allowed-domains.json`. `--reset` moves out user-level
+`settings.local.json`, `keybindings.json`, and any `commands`,
+`agents`, `hooks`, `output-styles`, `rules`, `workflows`, `routines`, skills or
+marketplace files the repo doesn't have. Restart Claude afterwards.
+
+The files are copied, not symlinked from the Nix store, because Claude Code
 writes to `~/.claude/settings.json` itself (`/model`, `/config`, "don't ask
 again" permission answers, plugin installs). Treat the copy in this repo as the
-reference and `diff` it against `~/.claude/settings.json` to sync changes back.
+reference: `./install.sh --dry-run` shows what has drifted, and a change you want to
+keep goes into the repo first. The marketplace path in `settings.json` is set to
+your home folder on install.
 
-If your home directory isn't `/home/alice`, edit
-`extraKnownMarketplaces.local-plugins.source.path` in `settings.json`.
-
-Skills in `skills/` go to `~/.claude/skills/` and are invoked by name.
-`/commit-dates <start> [workday] [max N/day]` sets the author and committer
-dates of the commits Claude makes for the rest of the session;
-`/commit-dates off` stops it.
+Skills in `skills/` are invoked by name. `/commit-dates <start> [workday] [max N/day]`
+sets the author and committer dates of the commits Claude makes for the rest
+of the session; `/commit-dates off` stops it.
 
 ## 3. First run
 
