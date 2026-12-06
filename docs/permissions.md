@@ -16,7 +16,11 @@ commands run without asking; everything else asks. On top of that:
   `reboot`/`poweroff`/ `shutdown`/`halt`), `--privileged`, and commands that
   touch credential files or environment dumps. Reading `.env` files is denied as
   well (`.env.example` is meant to stay readable, see [Troubleshooting](troubleshooting.md)), as is
-  reading `~/.claude/.credentials.json` and the OpenCode `auth.json`.
+  reading `~/.claude/.credentials.json` and the OpenCode `auth.json`. Claude's
+  file tools can't edit the files that grant it permissions or network sites:
+  `~/.claude/settings.json`, `settings.local.json`, `approved-settings` and
+  `allowed-domains.json`. Changes Claude Code makes itself (`/model`, `/theme`,
+  `/config`) still work.
 - **Always asks**, even after a broad allow: `exec`, `bash -c`, `sh -c`,
   `xargs`, `find -delete/-exec`, `git -C/-c`, discarding git changes,
   network tools (`curl`, `wget`, `ssh`, `scp`, `rsync`), `systemctl`, `docker`,

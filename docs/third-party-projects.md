@@ -53,7 +53,9 @@ What an approved file can and can't do:
 - **Hooks still have no effect.** The managed policy accepts them only from
   itself.
 - **Claude can't approve anything.** Its Bash commands can't write to
-  `~/.claude`, and the policy denies it the list and the command.
+  `~/.claude`, `claude-approve` answers only on a real terminal, and the policy
+  denies Claude's file tools the approval list and your user settings, where an
+  allow rule would apply in every project.
 
 **This is separate from trusting a folder.** Claude Code's trust dialog asks once
 per folder whether to open the project at all, and remembers the answer. The two

@@ -243,6 +243,12 @@ im=$(init start | jq -r '.permissionMode // empty')
   fail "reading /etc/hostname wasn't refused by blockFileToolReadsOutsideWorkingDirectories (see $logs/outside.jsonl)"
 [[ $(toolout stdin) == *STDIN-OK* ]] && pass "a script on stdin runs without a permission prompt" ||
   fail "a script on stdin needs a permission prompt (see $logs/stdin.jsonl)"
+# Permission rules from user settings apply, so Claude's file tools must not be
+# able to write them (or the files that grant network sites and approvals).
+for f in settings.json settings.local.json approved-settings allowed-domains.json; do
+  jq -e --arg r "Edit(~/.claude/$f)" '.permissions.deny | index($r)' /etc/claude-code/managed-settings.json >/dev/null 2>&1 &&
+    pass "policy denies Claude's file tools ~/.claude/$f" || fail "policy doesn't deny Edit(~/.claude/$f)"
+done
 
 # ---- NETWORK: per-project sites from ~/.claude/allowed-domains.json ---------
 # Runs the launcher's guard directly, with a throwaway home folder.

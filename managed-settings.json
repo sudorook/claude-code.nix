@@ -101,6 +101,8 @@
       "Edit(//tmp/claude-*/claude-settings-*.json)",
       "Edit(~/.claude/allowed-domains.json)",
       "Edit(~/.claude/approved-settings)",
+      "Edit(~/.claude/settings.json)",
+      "Edit(~/.claude/settings.local.json)",
       "Bash(claude-approve*)",
       "Read(~/.ssh/**)",
       "Read(~/.gnupg/**)",
