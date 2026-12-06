@@ -1,6 +1,7 @@
-# Permission policy (`managed-settings.json`)
+# Permission policy (`module/managed-settings.json`)
 
-Edit `managed-settings.json` (deny and allow rules) or `ask-rules.json` (ask
+Edit `module/managed-settings.json` (deny and allow rules) or
+`module/ask-rules.json` (ask
 rules) and rebuild. The deny rules apply everywhere, and nothing can lift them.
 The ask rules are passed to Claude by the launcher, so a project can drop
 individual ones; see [Per-project rules](#per-project-rules).
@@ -98,7 +99,7 @@ according to its extension — `clang-format` for `.c`, `alejandra` for `.nix`,
 nothing to keep in sync.
 
 **It is on `PATH` but not wired up.** Enabling it means adding a `PostToolUse`
-entry next to the existing `SessionStart` one in `managed-settings.json`
+entry next to the existing `SessionStart` one in `module/managed-settings.json`
 (`allowManagedHooksOnly` ignores hooks defined anywhere else), then rebuilding:
 
 ```json

@@ -14,23 +14,23 @@ import instead.
 
 ## Options
 
-| Option                  | Default                 | Description                                                                                                             |
-| ----------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `enable`                | `false`                 | Install the wrapped `claude` and allow its unfree license                                                               |
-| `package`               | `pkgs.claude-code`      | Unwrapped Claude Code package                                                                                           |
-| `finalPackage`          | read-only               | The wrapped package                                                                                                     |
-| `installSystemWide`     | `true`                  | Add `finalPackage` to `environment.systemPackages`                                                                      |
-| `toolSets`              | see `default.nix`       | Per-ecosystem tool groups, flattened into `tools`                                                                       |
-| `disabledToolSets`      | `[]`                    | Group names to leave off `PATH` (closure control)                                                                       |
-| `tools`                 | flattened `toolSets`    | Appended to `PATH`; dev-shell tools win                                                                                 |
-| `extraTools`            | `[]`                    | More packages appended to `PATH`, after `tools`                                                                         |
-| `shell`                 | `${pkgs.zsh}/bin/zsh`   | Shell for Bash commands (`CLAUDE_CODE_SHELL`); store path                                                               |
-| `lspCommands`           | from `plugin.json`      | Binaries the build asserts are on `PATH`, and sandboxes                                                                 |
-| `managedSettings`       | `managed-settings.json` | Security policy installed in `/etc/claude-code/`; `null` installs none                                                  |
-| `ignoreProjectSettings` | `false`                 | Never load any project's settings, skills, agents or `CLAUDE.md`                                                        |
-| `networkPresets`        | registries, see below   | Named site groups (`"@rust"`) for [per-project network](sandbox.md#allowing-sites-in-a-project); add your own           |
-| `lspSandbox.enable`     | `true`                  | Run each `lspCommands` server in its own bubblewrap jail                                                                |
-| `lspSandbox.network`    | `[]`                    | LSP commands allowed network; see the warning in [Language-server sandbox](language-servers.md#language-server-sandbox) |
+| Option                  | Default                        | Description                                                                                                             |
+| ----------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `enable`                | `false`                        | Install the wrapped `claude` and allow its unfree license                                                               |
+| `package`               | `pkgs.claude-code`             | Unwrapped Claude Code package                                                                                           |
+| `finalPackage`          | read-only                      | The wrapped package                                                                                                     |
+| `installSystemWide`     | `true`                         | Add `finalPackage` to `environment.systemPackages`                                                                      |
+| `toolSets`              | see `default.nix`              | Per-ecosystem tool groups, flattened into `tools`                                                                       |
+| `disabledToolSets`      | `[]`                           | Group names to leave off `PATH` (closure control)                                                                       |
+| `tools`                 | flattened `toolSets`           | Appended to `PATH`; dev-shell tools win                                                                                 |
+| `extraTools`            | `[]`                           | More packages appended to `PATH`, after `tools`                                                                         |
+| `shell`                 | `${pkgs.zsh}/bin/zsh`          | Shell for Bash commands (`CLAUDE_CODE_SHELL`); store path                                                               |
+| `lspCommands`           | from `plugin.json`             | Binaries the build asserts are on `PATH`, and sandboxes                                                                 |
+| `managedSettings`       | `module/managed-settings.json` | Security policy installed in `/etc/claude-code/`; `null` installs none                                                  |
+| `ignoreProjectSettings` | `false`                        | Never load any project's settings, skills, agents or `CLAUDE.md`                                                        |
+| `networkPresets`        | registries, see below          | Named site groups (`"@rust"`) for [per-project network](sandbox.md#allowing-sites-in-a-project); add your own           |
+| `lspSandbox.enable`     | `true`                         | Run each `lspCommands` server in its own bubblewrap jail                                                                |
+| `lspSandbox.network`    | `[]`                           | LSP commands allowed network; see the warning in [Language-server sandbox](language-servers.md#language-server-sandbox) |
 
 `toolSets` groups tooling by ecosystem so a whole language can be dropped
 without replacing the entire list. Because `listOf` merges by _concatenation_,

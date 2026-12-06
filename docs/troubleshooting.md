@@ -6,7 +6,7 @@
 - **`claude: the ask rules (…) are missing or not a list of strings; refusing to
 start`**: the launcher couldn't read `ask-rules.json` from the Nix store, so
   it won't run Claude with no ask rules at all. Rebuild; if it persists, check
-  that `ask-rules.json` is valid JSON and tracked by git (a flake can't see
+  that `module/ask-rules.json` is valid JSON and tracked by git (a flake can't see
   untracked files).
 - **A project's settings are suddenly rejected**: an approved
   `.claude/settings*.json` changed — a `git pull`, your edit, or a "don't ask
@@ -39,7 +39,7 @@ start`**: the launcher couldn't read `ask-rules.json` from the Nix store, so
   shadowed, not mispackaged.
 - **Every Bash command fails with `bwrap: Can't mount on symlink destination
 /nix/store/…`**: an `allowRead` entry goes _through_ a symlink, typically
-  `//run/current-system/sw`. Remove it from `managed-settings.json` and `config/settings.json` (see
+  `//run/current-system/sw`. Remove it from `module/managed-settings.json` and `config/settings.json` (see
   [Sandboxing](sandbox.md)), rebuild, run `./install.sh`, and restart Claude.
 - **Bash fails with `execvp /run/current-system/sw/bin/zsh: No such file or
 directory`**: the running `claude` predates the wrapper's `CLAUDE_CODE_SHELL`.

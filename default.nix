@@ -31,7 +31,7 @@
   # ~/.claude. Each formatter runs in the language-server sandbox, stdin to
   # stdout, and the hook writes the file itself.
   formatHook = pkgs.replaceVarsWith {
-    src = ./format-hook.sh;
+    src = ./module/format-hook.sh;
     name = "claude-format-hook";
     dir = "bin";
     isExecutable = true;
@@ -45,12 +45,12 @@
   # Rules that make Claude ask before running a command. Kept out of the managed
   # policy so the launcher can pass them per project, minus exact rules an
   # approved project file allows; see sandbox-guard.sh.
-  askRules = ./ask-rules.json;
+  askRules = ./module/ask-rules.json;
 
   # `claude-approve`: approves a project's own settings files, one whole file at
   # a time, by hash; see approve-settings.sh. Installed next to `claude`.
   approveSettings = pkgs.replaceVarsWith {
-    src = ./approve-settings.sh;
+    src = ./module/approve-settings.sh;
     name = "claude-approve";
     dir = "bin";
     isExecutable = true;
@@ -65,7 +65,7 @@
   # SessionStart hook: warns when project settings files were ignored because
   # of --setting-sources user; see settings-notice.sh.
   settingsNotice = pkgs.replaceVarsWith {
-    src = ./settings-notice.sh;
+    src = ./module/settings-notice.sh;
     name = "claude-settings-notice";
     dir = "bin";
     isExecutable = true;
@@ -79,7 +79,7 @@
   # Decides at launch whether the project's own settings may load; see
   # project-sources.sh.
   projectSources = pkgs.replaceVarsWith {
-    src = ./project-sources.sh;
+    src = ./module/project-sources.sh;
     name = "claude-project-sources";
     isExecutable = true;
     replacements = {
@@ -92,7 +92,7 @@
 
   # Project-specific sandbox rules, computed at launch; see sandbox-guard.sh.
   sandboxGuard = pkgs.replaceVarsWith {
-    src = ./sandbox-guard.sh;
+    src = ./module/sandbox-guard.sh;
     name = "claude-sandbox-guard";
     isExecutable = true;
     replacements = {
@@ -107,7 +107,7 @@
 
   # Per-server bubblewrap sandbox for language servers; see lsp-sandbox.sh.
   lspSandboxRunner = pkgs.replaceVarsWith {
-    src = ./lsp-sandbox.sh;
+    src = ./module/lsp-sandbox.sh;
     name = "claude-lsp-sandbox";
     isExecutable = true;
     replacements = {
@@ -289,8 +289,8 @@ in {
     };
     managedSettings = mkOption {
       type = types.nullOr types.attrs;
-      default = lib.importJSON ./managed-settings.json;
-      defaultText = lib.literalMD "`managed-settings.json`";
+      default = lib.importJSON ./module/managed-settings.json;
+      defaultText = lib.literalMD "`module/managed-settings.json`";
       description = ''
         Installed as /etc/claude-code/managed-settings.json: the security policy
         (sandbox, permission rules, hooks, and the allowManaged*Only switches).

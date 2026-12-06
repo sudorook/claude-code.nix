@@ -1,6 +1,6 @@
 # Sandboxing
 
-The `sandbox` block described here is in `managed-settings.json`.
+The `sandbox` block described here is in `module/managed-settings.json`.
 
 **Claude Code sandboxes only Bash.** Language servers are spawned outside its
 bubblewrap sandbox; this module gives each one a sandbox of its own instead —

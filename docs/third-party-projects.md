@@ -61,7 +61,7 @@ What an approved file can and can't do:
 per folder whether to open the project at all, and remembers the answer. The two
 layers above apply to trusted folders too. `--setting-sources` lifts only the
 second layer, for that one session; the managed policy always applies. To make a
-project's hook take effect, add it to `managed-settings.json` and rebuild. A
+project's hook take effect, add it to `module/managed-settings.json` and rebuild. A
 permission rule takes effect once you approve the project's file. To allow network sites without adding a
 file to the project, list them in `~/.claude/allowed-domains.json` (see
 [Sandboxing](sandbox.md#allowing-sites-in-a-project)).
