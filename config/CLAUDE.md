@@ -10,3 +10,18 @@
   depends on the other half.
 - The subject line says what the change does, in the imperative; the body
   says why, and anything a reader can't see in the diff.
+
+# Sandbox placeholders
+
+- Empty files or folders named `.bashrc`, `.bash_profile`, `.zshrc`,
+  `.zprofile`, `.profile`, `.gitconfig`, `.gitmodules`, `.ripgreprc`,
+  `.mcp.json`, `.idea`, `.vscode`, and empty entries in `.claude/`
+  (`settings.json`, `settings.local.json`, `hooks`, `skills`, `commands`,
+  `agents`, `workflows`, `routines`, `output-styles`, `launch.json`,
+  `loop.md`, `scheduled_tasks.json`) are placeholders from Claude Code's Bash
+  sandbox. It mounts `/dev/null` over these paths so commands can't plant
+  files there; inside the sandbox they show as character devices owned by
+  `nobody`.
+- Don't report, delete, `git add` or commit them. A real file at one of these
+  paths, with content and your own user as owner, is different: report it if
+  it's unexpected.

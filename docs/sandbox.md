@@ -38,6 +38,14 @@ All of these run code _outside_ the sandbox later — a hook or
 `allow` check limits that one). `git add`/`commit` are unaffected; they only
 write objects and the index.
 
+Claude Code's sandbox protects a fixed set of paths in the working directory
+the same way, by mounting `/dev/null` over them: shell startup files
+(`.bashrc`, `.zshrc`, `.profile`, …), `.gitconfig`, `.gitmodules`,
+`.ripgreprc`, `.mcp.json`, `.idea`, `.vscode` and entries in `.claude/`. Where
+one doesn't exist, an empty placeholder appears in the project while commands
+run. They're harmless; `config/CLAUDE.md` tells Claude to leave them alone and
+not commit them.
+
 This can't live in `settings.json`. Tested on 2.1.331, `sandbox.filesystem.denyWrite`
 honours only exact absolute (`//…`) or `~/` paths: relative paths (`./.envrc`,
 `.envrc`) and globs (`*`, `**`) are silently ignored. It also only protects
