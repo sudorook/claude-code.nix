@@ -273,13 +273,13 @@ else
 fi
 
 # ---- APPROVAL: claude-approve, per whole file --------------------------------
-# Approves by writing the list directly (claude-approve itself asks on the
-# terminal), then runs the launcher's own checks.
+# Approves through claude-approve itself, answering "y" on a pseudo-terminal
+# (it reads its answer only from a terminal), then runs the launcher's checks.
 echo "== APPROVAL (claude-approve)"
 bin=$(dirname -- "$(readlink -f "$(command -v claude)")")
 wrapper=$(readlink -f "$(command -v claude)")
 srcs=$(grep -o '/nix/store/[^ )'\''"]*-claude-project-sources' "$wrapper" | head -1)
-if [ ! -x "$bin/claude-approve" ] || [ -z "$srcs" ] || [ -z "$guard" ]; then
+if [ ! -x "$bin/claude-approve" ] || [ -z "$srcs" ] || [ -z "$guard" ] || ! command -v script >/dev/null; then
   warn "claude-approve or the launcher checks not found; approval checks skipped"
 else
   ah=$(mktemp -d) && mkdir -p "$ah/.claude" "$ah/p/.claude" && git -C "$ah/p" init -q
@@ -287,7 +287,7 @@ else
   echo '{"sandbox": {"network": {"allowedDomains": ["approved.example.org"]}}}' >"$f"
   check() { (cd "$ah/p" && printf '%s|%s' "$(HOME=$ah "$srcs")" \
     "$(HOME=$ah "$guard" 2>/dev/null | jq -c '.sandbox.network.allowedDomains // []')"); }
-  approve() { printf '%s  %s\n' "$(sha256sum <"$1" | cut -d' ' -f1)" "$1" >>"$ah/.claude/approved-settings"; }
+  approve() { (cd "$ah/p" && printf 'y\n' | HOME=$ah script -qec "$bin/claude-approve" /dev/null >/dev/null 2>&1) || true; }
   [ "$(check)" = '--setting-sources user|[]' ] && pass "unapproved project settings are rejected" || fail "unapproved: $(check)"
   approve "$f"
   [ "$(check)" = '|["approved.example.org"]' ] && pass "approved file loads, and its network sites apply" || fail "approved: $(check)"
@@ -301,11 +301,22 @@ else
   asks() { (cd "$ah/p" && HOME=$ah "$guard" 2>/dev/null | jq -c '.permissions.ask'); }
   full=$(jq -c . "$askf" 2>/dev/null)
   [ -n "$full" ] && [ "$(asks)" = "$full" ] && pass "every ask rule applies without an approved allow" || fail "ask rules: $(asks)"
+  echo '{"permissions": {"allow": ["Bash(curl *)", "Bash(ls -la)"]}}' >"$f"
+  [ "$(check)" = '|[]' ] && [ "$(asks)" = "$full" ] &&
+    pass "unapproved Bash allow rules load, and can't lift an ask rule" || fail "unapproved Bash allows: $(check) $(asks)"
+  echo '{"permissions": {"allow": ["Read(./notes)"]}}' >"$f"
+  [ "$(check)" = '--setting-sources user|[]' ] && pass "an unapproved non-Bash allow rule rejects the project" || fail "unapproved Read allow: $(check)"
   echo '{"permissions": {"allow": ["Bash(curl *)"]}}' >"$f"
-  [ "$(check)" = '--setting-sources user|[]' ] && pass "an unapproved allow rule rejects the project" || fail "unapproved allow: $(check)"
   approve "$f"
   [ "$(asks)" = "$(jq -c '. - ["Bash(curl *)"]' <<<"$full")" ] && [ "$(asks)" != "$full" ] &&
     pass "an approved allow drops exactly that ask rule" || fail "after approving Bash(curl *): $(asks)"
+  # "Don't ask again" adds Bash rules to the file: harmless ones keep the
+  # approval, one that matches an ask rule cancels it.
+  echo '{"sandbox": {"network": {"allowedDomains": ["approved.example.org"]}}}' >"$f" && approve "$f"
+  jq '.permissions.allow = ["Bash(ls -la)", "Bash(mkdir -p dl)"]' "$f" >"$f.t" && mv "$f.t" "$f"
+  [ "$(check)" = '|["approved.example.org"]' ] && pass "adding harmless Bash allow rules keeps the approval" || fail "harmless Bash allows: $(check)"
+  jq '.permissions.allow += ["Bash(wget *)"]' "$f" >"$f.t" && mv "$f.t" "$f"
+  [ "$(check)" = '--setting-sources user|[]' ] && pass "adding an allow rule that matches an ask rule cancels it" || fail "Bash(wget *) added: $(check)"
   for bad in '{"permissions": {"allow": ["Edit(//etc/**)"]}}' '{"permissions": {"allow": ["Read(~/.ssh/**)"]}}' \
     '{"permissions": {"allow": ["WebFetch"]}}' '{"permissions": {"defaultMode": "acceptEdits"}}' \
     '{"permissions": {"additionalDirectories": ["/"]}}'; do

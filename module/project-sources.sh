@@ -12,7 +12,10 @@
 # accepted; any other key, including ones future versions add, rejects the
 # project's configuration as a whole. Unreadable or odd files reject it too.
 # Permission rules from project files apply, so an unapproved file may only add
-# ask and deny rules, which tighten; allow rules need approval. A file you
+# ask and deny rules, which tighten, and Bash(...) allow rules, which only skip
+# prompts for commands that still run in the sandbox (and can't lift an ask
+# rule: the launcher drops one only for an approved file). Other allow rules
+# need approval. A file you
 # approved with claude-approve (approve-settings.sh) passes as it is, for as
 # long as its contents stay exactly the same.
 #
@@ -55,7 +58,8 @@ for d in "${dirs[@]}"; do
     jq -es 'length == 1 and (.[0] | type == "object"
       and (keys - ["$schema", "permissions", "hooks", "model", "outputStyle", "language", "attribution", "includeCoAuthoredBy"] == [])
       and ((.permissions // {}) | type == "object"
-           and (keys - ["ask", "deny", "defaultMode"] == [])))' "$f" >/dev/null 2>&1 || reject
+           and (keys - ["allow", "ask", "deny", "defaultMode"] == [])
+           and ((.allow // []) | type == "array" and all(type == "string" and startswith("Bash(")))))' "$f" >/dev/null 2>&1 || reject
   done
 done
 exit 0

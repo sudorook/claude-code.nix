@@ -10,7 +10,8 @@ start`**: the launcher couldn't read `ask-rules.json` from the Nix store, so
   untracked files).
 - **A project's settings are suddenly rejected**: an approved
   `.claude/settings*.json` changed — a `git pull`, your edit, or a "don't ask
-  again" answer, which Claude Code saves there as an allow rule. Run
+  again" answer for a command that has an ask rule (such as `curl`), which
+  Claude Code saves there as an allow rule. Run
   `claude-approve` in the project again, in your own terminal.
 - **`claude-approve: no terminal to ask on`**: it was run as a `!` command in
   Claude, which has no terminal. Run it in your own terminal; that's

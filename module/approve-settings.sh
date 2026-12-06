@@ -7,10 +7,11 @@
 #   claude-approve --check F   exit 0 if file F is approved exactly as it is now
 #                              (used by the launcher and the startup notice)
 #
-# An approval covers one whole file with its exact contents: its path and SHA-256
-# go in ~/.claude/approved-settings. Any change to the file, such as a git pull or
-# an edit, cancels the approval until you run this again. There is no approving
-# single settings.
+# An approval covers one whole file: its path and a SHA-256 of its settings go in
+# ~/.claude/approved-settings. Any change to the settings, such as a git pull or
+# an edit, cancels the approval until you run this again; reformatting and added
+# Bash(...) allow rules that match no ask rule don't (see sum below). There is no
+# approving single settings.
 #
 # Claude can't approve anything: its Bash commands can't write to ~/.claude, and
 # the managed policy denies its file tools that file and this command.
@@ -55,10 +56,25 @@ forbidden() {
       end)
     end' "$1" 2>/dev/null || echo "(unreadable)"
 }
-sum() { sha256sum <"$1" | cut -d' ' -f1; }
+# What an approval covers: the file's settings, minus Bash(...) allow rules that
+# match no ask rule. Those only skip prompts for commands that still run in the
+# sandbox, and Claude Code writes them here on every "don't ask again", so they
+# shouldn't cancel the approval. An allow rule that matches an ask rule (which
+# the launcher then drops) still counts. Unparseable files get no hash.
+sum() {
+  jq -cS --slurpfile a "@ask@" '
+    if (.permissions | type) == "object" and (.permissions.allow | type) == "array" then
+      .permissions.allow |= map(select(type == "string" and startswith("Bash(")
+        and (. as $r | $a[0] | index($r)) == null | not))
+      | if .permissions.allow == [] then del(.permissions.allow) else . end
+      | if .permissions == {} then del(.permissions) else . end
+    else . end' "$1" 2>/dev/null | sha256sum | cut -d' ' -f1
+  [ "${PIPESTATUS[0]}" -eq 0 ]
+}
 approved() {
-  [ -f "$1" ] && [ -r "$store" ] && [ -z "$(forbidden "$1")" ] &&
-    grep -qxF "$(sum "$1")  $1" "$store"
+  local h
+  [ -f "$1" ] && [ -r "$store" ] && [ -z "$(forbidden "$1")" ] && h=$(sum "$1") &&
+    grep -qxF "$h  $1" "$store"
 }
 
 if [ "${1:-}" = --check ]; then
@@ -152,7 +168,7 @@ bad=0 sums=()
 for i in "${!files[@]}"; do
   f=${files[$i]}
   cp -- "$f" "$snap/$i" || exit 1
-  sums[i]=$(sum "$snap/$i")
+  sums[i]=$(sum "$snap/$i") || { echo "claude-approve: $f isn't valid JSON" >&2 && exit 1; }
   echo "=== $f$(approved "$f" && echo '  (already approved)')"
   # cat -v: a hostile file can't send escape sequences to your terminal.
   cat -v -- "$snap/$i"

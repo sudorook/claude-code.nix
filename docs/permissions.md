@@ -67,10 +67,15 @@ rebuild:
 }
 ```
 
-- **Allow rules need approval.** A project file with `permissions.allow` is
-  rejected as a whole until you run `claude-approve` in the project (see
+- **Most allow rules need approval.** A project file with any other allow rule
+  is rejected as a whole until you run `claude-approve` in the project (see
   [Approving a project's settings](third-party-projects.md#approving-a-projects-settings)).
   Then restart Claude.
+- **`Bash(...)` allow rules don't.** They only skip prompts for commands that
+  still run in the sandbox, so an unapproved file may hold them, and adding one
+  to an approved file keeps its approval. The exception is a rule that matches
+  an ask rule, such as `Bash(curl *)`: it lifts that prompt only once approved,
+  and adding it to an approved file cancels the approval.
 - **An allow rule that matches an ask rule exactly removes that ask rule** for
   the project: `Bash(curl *)` above stops `curl` from asking there, and
   nowhere else. The startup notice lists the ask rules a project dropped.
@@ -82,8 +87,10 @@ rebuild:
   `defaultMode` or `additionalDirectories`.
 - **Ask and deny rules need no approval.** They only add prompts or blocks.
 - **A "don't ask again" answer** is saved to the project's
-  `.claude/settings.local.json` as an allow rule, so the project's settings are
-  rejected at the next start until you approve that file.
+  `.claude/settings.local.json` as an allow rule. For an ordinary command that
+  changes nothing about approval. For one that matches an ask rule, the
+  project's settings are rejected at the next start until you approve the file
+  again.
 
 Network access is separate: a site must also be in the project's
 `allowedDomains` (see [Allowing sites in a project](sandbox.md#allowing-sites-in-a-project)).

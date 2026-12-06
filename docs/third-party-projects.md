@@ -29,10 +29,13 @@ the project, in your own terminal:
 3. Restart Claude in the project. The approved files load, and the session
    opens with "Approved with claude-approve: …".
 
-An approval covers one whole file, exactly as it was shown: its path and SHA-256
-go in `~/.claude/approved-settings`. There's no approving single settings. Any
-change to the file, from a `git pull` or an edit, cancels the approval, and the
-project is rejected again until you re-run `claude-approve`.
+An approval covers one whole file, as it was shown: its path and a SHA-256 of
+its settings go in `~/.claude/approved-settings`. There's no approving single
+settings. Any change to the settings, from a `git pull` or an edit, cancels the
+approval, and the project is rejected again until you re-run `claude-approve`.
+Two kinds of change don't count: reformatting, and added `Bash(...)` allow
+rules that match no ask rule, which Claude Code writes there for each "don't
+ask again" (see [Per-project rules](permissions.md#per-project-rules)).
 `claude-approve --revoke` removes the approvals for the project's files.
 
 What an approved file can and can't do:
