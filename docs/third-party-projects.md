@@ -4,14 +4,15 @@ A repository can ship its own `.claude/` settings, hooks, skills, agents,
 plugins and MCP servers. Two layers limit them:
 
 1. **The managed policy** outranks every other settings file and belongs to root.
-   It blocks hooks, permission rules and skill `allowed-tools` from anywhere
-   else, plugins from unknown marketplaces, and every MCP server that runs a
+   It blocks hooks and skill `allowed-tools` from anywhere else, keeps its deny
+   rules above every other file, plugins from unknown marketplaces, and every MCP server that runs a
    local command. Only MCP servers on Anthropic's domains are allowed; add your
    own to `allowedMcpServers`.
 2. **A check before launch** (`project-sources.sh`) covers what the policy
    can't override. `apiKeyHelper` and similar settings run commands outside the
-   sandbox, `env` can set `PATH` or `BASH_ENV`, and `sandbox` lists merge. If a
-   project sets anything except a few harmless keys, Claude starts with
+   sandbox, `env` can set `PATH` or `BASH_ENV`, `sandbox` lists merge, and
+   `permissions.allow` rules apply. If a project sets anything except a few
+   harmless keys (ask and deny rules among them), Claude starts with
    `--setting-sources user`: none of the project's settings, skills, commands,
    agents or `CLAUDE.md` load, and the session opens with a warning. To load a
    project you've reviewed, approve its files (below), or start one session
@@ -45,8 +46,12 @@ What an approved file can and can't do:
   `fileSuggestion`, `sandbox.excludedCommands`,
   `sandbox.enableWeakerNestedSandbox`, and any `sandbox.network` setting other
   than `allowedDomains`. `claude-approve` refuses a file that sets one.
-- **Permission rules and hooks still have no effect.** The managed policy
-  accepts them only from itself.
+- **Permission rules apply,** and an allow rule that matches an ask rule
+  exactly stops that prompt in the project (see [Per-project
+  rules](permissions.md#per-project-rules)). Rules that reach beyond the
+  project can't be approved. The policy's deny rules always win.
+- **Hooks still have no effect.** The managed policy accepts them only from
+  itself.
 - **Claude can't approve anything.** Its Bash commands can't write to
   `~/.claude`, and the policy denies it the list and the command.
 
@@ -54,8 +59,8 @@ What an approved file can and can't do:
 per folder whether to open the project at all, and remembers the answer. The two
 layers above apply to trusted folders too. `--setting-sources` lifts only the
 second layer, for that one session; the managed policy always applies. To make a
-project's permission rule or hook take effect, add it to
-`managed-settings.json` and rebuild. To allow network sites without adding a
+project's hook take effect, add it to `managed-settings.json` and rebuild. A
+permission rule takes effect once you approve the project's file. To allow network sites without adding a
 file to the project, list them in `~/.claude/allowed-domains.json` (see
 [Sandboxing](sandbox.md#allowing-sites-in-a-project)).
 

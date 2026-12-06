@@ -11,8 +11,10 @@
 # commands. So only keys known to be harmless or neutralised by the policy are
 # accepted; any other key, including ones future versions add, rejects the
 # project's configuration as a whole. Unreadable or odd files reject it too.
-# A file you approved with claude-approve (approve-settings.sh) passes as it is,
-# for as long as its contents stay exactly the same.
+# Permission rules from project files apply, so an unapproved file may only add
+# ask and deny rules, which tighten; allow rules need approval. A file you
+# approved with claude-approve (approve-settings.sh) passes as it is, for as
+# long as its contents stay exactly the same.
 #
 # Checked once, at launch: settings that change later (git pull in another
 # terminal, /cd to another folder) are not re-checked.
@@ -53,7 +55,7 @@ for d in "${dirs[@]}"; do
     jq -es 'length == 1 and (.[0] | type == "object"
       and (keys - ["$schema", "permissions", "hooks", "model", "outputStyle", "language", "attribution", "includeCoAuthoredBy"] == [])
       and ((.permissions // {}) | type == "object"
-           and (keys - ["allow", "ask", "deny", "defaultMode"] == [])))' "$f" >/dev/null 2>&1 || reject
+           and (keys - ["ask", "deny", "defaultMode"] == [])))' "$f" >/dev/null 2>&1 || reject
   done
 done
 exit 0

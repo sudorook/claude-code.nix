@@ -1,8 +1,9 @@
 # Permission policy (`managed-settings.json`)
 
-Edit `managed-settings.json` and rebuild. `allowManagedPermissionRulesOnly`
-makes this the only source of permission rules: rules in user or project
-settings, `--allowedTools`, and saved "don't ask again" answers have no effect.
+Edit `managed-settings.json` (deny and allow rules) or `ask-rules.json` (ask
+rules) and rebuild. The deny rules apply everywhere, and nothing can lift them.
+The ask rules are passed to Claude by the launcher, so a project can drop
+individual ones; see [Per-project rules](#per-project-rules).
 
 Claude Code's defaults apply: file reads in the project and read-only shell
 commands run without asking; everything else asks. On top of that:
@@ -40,8 +41,48 @@ The new rules use the `Bash(cmd:*)` prefix form rather than the older
 with arguments, while `(cmd *)` requires at least one character after the
 space. Both styles are therefore present in `managed-settings.json`.
 
-Precedence is deny > ask > allow. Compound commands (`a && b`) are checked one
-subcommand at a time. Run `/permissions` to see the rules in effect.
+Precedence is deny > ask > allow, across every settings file: an ask rule
+anywhere beats an allow rule anywhere. Compound commands (`a && b`) are checked
+one subcommand at a time. Run `/permissions` to see the rules in effect.
+
+## Per-project rules
+
+A project's own `.claude/settings.json` can hold permission rules, without a
+rebuild:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl *)",
+      "WebFetch(domain:ecosphere-documents-production-public.s3.amazonaws.com)"
+    ]
+  }
+}
+```
+
+- **Allow rules need approval.** A project file with `permissions.allow` is
+  rejected as a whole until you run `claude-approve` in the project (see
+  [Approving a project's settings](third-party-projects.md#approving-a-projects-settings)).
+  Then restart Claude.
+- **An allow rule that matches an ask rule exactly removes that ask rule** for
+  the project: `Bash(curl *)` above stops `curl` from asking there, and
+  nowhere else. The startup notice lists the ask rules a project dropped.
+  Because ask beats allow, a broader rule such as `Bash(*)` doesn't do this.
+- **Deny rules from the policy always win.** No project file lifts them.
+- **Some allow rules can't be approved,** because they reach beyond the
+  project: file rules (`Read`, `Edit`, `Write`, …) with an absolute, `~`, `..`
+  or missing path, `WebFetch` without a single named host, and
+  `defaultMode` or `additionalDirectories`.
+- **Ask and deny rules need no approval.** They only add prompts or blocks.
+- **A "don't ask again" answer** is saved to the project's
+  `.claude/settings.local.json` as an allow rule, so the project's settings are
+  rejected at the next start until you approve that file.
+
+Network access is separate: a site must also be in the project's
+`allowedDomains` (see [Allowing sites in a project](sandbox.md#allowing-sites-in-a-project)).
+WebFetch runs in Claude's own process, outside the Bash sandbox, so the
+`WebFetch(domain:…)` rule alone decides whether it asks.
 
 ## Formatting on edit
 

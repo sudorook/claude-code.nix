@@ -17,13 +17,20 @@
 #              Claude Code accepts both only from --settings.
 #   allowedDomains   network sites for this project from ~/.claude/allowed-domains.json
 #              and from project settings files approved with claude-approve.
+#   ask        the rules in ask-rules.json, minus any rule that an approved project
+#              file lists, exactly, under permissions.allow. Claude asks when any
+#              ask rule matches, whatever allows it, so the launcher drops it here.
 #
 # Exits non-zero, which stops Claude from starting, if the managed policy that
-# holds the sandbox configuration is missing.
+# holds the sandbox configuration or the ask rules are missing.
 set -u
 PATH=@path@
 if [ -n "@policy@" ] && [ ! -r /etc/claude-code/managed-settings.json ]; then
   echo "claude: /etc/claude-code/managed-settings.json is missing, so there is no sandbox policy; refusing to start" >&2
+  exit 1
+fi
+if ! ask=$(jq -ce 'if type == "array" and all(type == "string") then . else error end' "@ask@" 2>/dev/null); then
+  echo "claude: the ask rules (@ask@) are missing or not a list of strings; refusing to start" >&2
   exit 1
 fi
 
@@ -93,7 +100,7 @@ fi
 # Values must be plain host names, optionally *.-prefixed or with a :port; a
 # bare * or anything else is dropped. Any problem means fewer sites, never fewer
 # protections.
-cands='[]'
+cands='[]' allows='[]'
 home=$(realpath -m -- "$HOME")
 dirs=() d=$here
 while :; do
@@ -107,6 +114,9 @@ for d in "${dirs[@]}"; do
     if ! [ -f "$f" ] || ! @approve@ --check "$f"; then continue; fi
     if c=$(jq -c '.sandbox.network.allowedDomains // [] | if type == "array" then . else [.] end' "$f" 2>/dev/null); then
       cands=$(jq -cn --argjson a "$cands" --argjson b "$c" '$a + $b')
+    fi
+    if c=$(jq -c '.permissions.allow // [] | if type == "array" then map(select(type == "string")) else [] end' "$f" 2>/dev/null); then
+      allows=$(jq -cn --argjson a "$allows" --argjson b "$c" '$a + $b')
     fi
   done
 done
@@ -137,8 +147,12 @@ done
 
 list() { jq -cn --args '$ARGS.positional | map("/" + .) | unique' "$@"; }
 jq -cn --argjson w "$(list "${write[@]}")" --argjson r "$(list "${read[@]}")" \
-  --arg tmp "/tmp/claude-$UID" --argjson d "$domains" \
-  '{permissions: {blockFileToolReadsOutsideWorkingDirectories: true,
+  --arg tmp "/tmp/claude-$UID" --argjson d "$domains" --argjson ask "$ask" --argjson allows "$allows" \
+  '{permissions: {ask: ($ask - $allows), blockFileToolReadsOutsideWorkingDirectories: true,
       blockReadsExemptPaths: ["/nix/store"], additionalDirectories: [$tmp]},
     sandbox: ({filesystem: {denyWrite: $w, denyRead: $r}}
-      + if ($d | length) > 0 then {network: {allowedDomains: $d}} else {} end)}' || echo '{}'
+      + if ($d | length) > 0 then {network: {allowedDomains: $d}} else {} end)}' || {
+  # Without this output Claude would run with no ask rules; better not at all.
+  echo "claude: couldn't build this project's launch settings; refusing to start" >&2
+  exit 1
+}

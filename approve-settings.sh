@@ -17,8 +17,14 @@
 #
 # A few keys can't be approved at all, because they run commands outside the
 # sandbox or weaken it. A file containing one is refused (see `never` below).
-# Permission rules and hooks in an approved file still have no effect: the
-# managed policy accepts those only from itself.
+#
+# An approved file's permission rules apply. An allow rule that matches one of
+# the ask rules exactly also removes that ask rule for the project (the launcher
+# does this; see sandbox-guard.sh). Rules that would reach beyond the project are
+# refused: defaultMode, additionalDirectories, file rules (Read, Edit, Write,
+# MultiEdit, NotebookEdit) without a project-relative path, and WebFetch other
+# than for one named host. Deny rules from the managed policy always apply.
+# Hooks still have no effect: the managed policy accepts those only from itself.
 set -u
 PATH=@path@
 store="$HOME/.claude/approved-settings"
@@ -28,12 +34,24 @@ never='["env", "apiKeyHelper", "statusLine", "subagentStatusLine", "otelHeadersH
 # Prints each key in $1 that can't be approved; "(unreadable)" if it isn't a JSON object.
 forbidden() {
   jq -r --argjson never "$never" '
+    def path_rule: test("^(Read|Edit|Write|MultiEdit|NotebookEdit)($|\\()");
+    def arg: capture("^[^(]*(\\((?<a>.*)\\))?$").a // "";
+    def outside: arg | . == "" or test("^[*]+$") or startswith("/") or startswith("~")
+      or startswith("$") or test("(^|/)[.][.](/|$)");
+    def wide_fetch: test("^WebFetch($|\\()") and (arg
+      | test("^domain:[A-Za-z0-9-]+([.][A-Za-z0-9-]+)+$") | not);
     if type != "object" then "(not a JSON object)" else
       ((keys - (keys - $never))[]),
       ((.sandbox // {}) | if type != "object" then "sandbox" else
         ((keys - (keys - ["excludedCommands", "enableWeakerNestedSandbox"]))[] | "sandbox." + .),
         ((.network // {}) | if type != "object" then "sandbox.network" else
           (keys - ["allowedDomains"])[] | "sandbox.network." + . end)
+      end),
+      ((.permissions // {}) | if type != "object" then "permissions" else
+        ((keys - (keys - ["defaultMode", "additionalDirectories"]))[] | "permissions." + .),
+        ((.allow // []) | if type != "array" then "permissions.allow" else
+          .[] | select(type != "string" or ((path_rule and outside) or wide_fetch))
+          | "permissions.allow " + tojson end)
       end)
     end' "$1" 2>/dev/null || echo "(unreadable)"
 }
@@ -120,15 +138,18 @@ for i in "${!files[@]}"; do
   echo
   k=$(forbidden "$snap/$i")
   if [ -n "$k" ]; then
-    echo "!!! Can't be approved, because it sets: $(echo "$k" | tr -cd '[:alnum:]._() \n-' | paste -sd' ')"
+    echo "!!! Can't be approved, because it sets: $(echo "$k" | tr -cd '[:alnum:]._()*/:~" \n-' | paste -sd', ')"
     bad=1
   fi
+  skip=$(jq -r --slurpfile a "@ask@" '[.permissions.allow // [] | .[]? | strings] as $al
+    | $a[0] - ($a[0] - $al) | .[]' "$snap/$i" 2>/dev/null | tr -cd '[:print:]\n' | paste -sd'|' | sed 's/|/, /g')
+  [ -z "$skip" ] || echo ">>> Claude stops asking before: $skip"
 done
 if [ "$bad" = 1 ]; then
-  echo "Nothing approved. Those keys run commands outside the sandbox or weaken it; remove them first."
+  echo "Nothing approved. Those settings run commands outside the sandbox, weaken it, or reach beyond the project; remove them first."
   exit 1
 fi
-echo "Permission rules and hooks in these files stay without effect; the managed policy overrides them."
+echo "Their permission rules will apply. Hooks stay without effect, and the managed deny rules always apply."
 printf 'Approve %s file(s) exactly as shown? [y/N] ' "${#files[@]}"
 read -r answer </dev/tty || answer=
 case $answer in

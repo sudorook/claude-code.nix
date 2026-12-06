@@ -42,6 +42,11 @@
     };
   };
 
+  # Rules that make Claude ask before running a command. Kept out of the managed
+  # policy so the launcher can pass them per project, minus exact rules an
+  # approved project file allows; see sandbox-guard.sh.
+  askRules = ./ask-rules.json;
+
   # `claude-approve`: approves a project's own settings files, one whole file at
   # a time, by hash; see approve-settings.sh. Installed next to `claude`.
   approveSettings = pkgs.replaceVarsWith {
@@ -52,6 +57,7 @@
     replacements = {
       shell = pkgs.runtimeShell;
       path = lib.makeBinPath [pkgs.jq pkgs.git pkgs.coreutils pkgs.gnugrep pkgs.gawk];
+      ask = askRules;
     };
   };
   approve = "${approveSettings}/bin/claude-approve";
@@ -94,6 +100,7 @@
       path = lib.makeBinPath [pkgs.git pkgs.jq pkgs.coreutils];
       policy = lib.optionalString (cfg.managedSettings != null) "1";
       presets = pkgs.writeText "claude-network-presets.json" (builtins.toJSON cfg.networkPresets);
+      ask = askRules;
       inherit approve;
     };
   };
@@ -207,6 +214,7 @@
         --run 'export CARGO_HOME="$p/cargo" GOMODCACHE="$p/go-mod" PIP_CACHE_DIR="$p/pip" UV_CACHE_DIR="$p/uv" npm_config_cache="$p/npm"' \
         --run '__claude_guard=$(${sandboxGuard})' \
         --run 'export CLAUDE_ALLOWED_DOMAINS="$(printf %s "$__claude_guard" | ${pkgs.jq}/bin/jq -r "(.sandbox.network.allowedDomains // []) | join(\" \")" 2>/dev/null)"' \
+        --run 'export CLAUDE_ASK_SKIPPED="$(printf %s "$__claude_guard" | ${pkgs.jq}/bin/jq -r --slurpfile a ${askRules} "(\$a[0] - (.permissions.ask // \$a[0])) | join(\", \")" 2>/dev/null)"' \
         --run '__claude_src=$(${projectSources} "$@") || __claude_src="--setting-sources user"' \
         --run 'if [ -n "$__claude_src" ]; then export CLAUDE_IGNORE_PROJECT_SETTINGS=1; else unset CLAUDE_IGNORE_PROJECT_SETTINGS; fi' \
         --add-flags '$__claude_src' \

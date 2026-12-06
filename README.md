@@ -17,6 +17,7 @@ Claude Code is configured to sign in with a Claude subscription (Pro/Max).
 | ----------------------- | ------------------------------------------------------------------------------------------------- |
 | `default.nix`           | NixOS module `programs.claude-code`                                                               |
 | `managed-settings.json` | security policy; the module installs it as `/etc/claude-code/managed-settings.json`               |
+| `ask-rules.json`        | commands that always ask; the launcher passes them per project                                    |
 | `settings.json`         | preferences and plugins; goes to `~/.claude/settings.json`                                        |
 | `themes/nightfox.json`  | goes to `~/.claude/themes/nightfox.json`                                                          |
 | `docs/`                 | reference documentation, listed at the end of this page                                           |
@@ -39,8 +40,8 @@ Then rebuild (`sudo nixos-rebuild switch`) and check with `claude --version`.
 
 ## 2. Deploy the user configuration
 
-**Rebuild first.** The permission rules are in the managed policy that
-`nixos-rebuild` installs, not in `settings.json`. `settings.json` repeats only the
+**Rebuild first.** The permission rules are in the managed policy and the
+launcher that `nixos-rebuild` installs, not in `settings.json`. `settings.json` repeats only the
 `sandbox` block, so that booting an older NixOS generation without the policy
 file doesn't leave Claude unsandboxed. Keep the two blocks in step.
 

@@ -25,7 +25,7 @@ clean() { tr -cd '[:alnum:] ._()\n-'; }
 
 # Neutralised by the managed policy.
 overridden=" sandbox.enabled sandbox.allowUnsandboxedCommands sandbox.failIfUnavailable
-  sandbox.network.strictAllowlist hooks permissions.allow permissions.ask permissions.deny permissions.defaultMode "
+  sandbox.network.strictAllowlist hooks permissions.defaultMode "
 # Not neutralised: should have been rejected at launch.
 dangerous=" env apiKeyHelper statusLine subagentStatusLine otelHeadersHelper awsAuthRefresh
   awsCredentialExport gcpAuthRefresh fileSuggestion sandbox permissions.additionalDirectories
@@ -106,7 +106,7 @@ To use one, add it to managed-settings.json in your Claude Code NixOS module and
   fi
   ctx="This project has its own .claude/settings*.json. /etc/claude-code/managed-settings.json (the user's NixOS policy) outranks it.
 $msg
-If the user expects an overridden project setting (a permission rule, hook, sandbox change) to apply, tell them the managed policy overrides it."
+If the user expects an overridden project setting (a hook, a sandbox change) to apply, tell them the managed policy overrides it. The project's permission rules do apply, but never against the policy's deny rules."
 fi
 
 # Network sites the launcher allowed, from ~/.claude/allowed-domains.json and
@@ -118,6 +118,15 @@ if [ -n "$sites" ]; then
 }Network allowed in this project: ${sites// /, }"
   ctx="${ctx:+$ctx
 }Bash commands may reach these sites and no others: ${sites// /, }. They come from ~/.claude/allowed-domains.json or from project settings the user approved with claude-approve; to change them, the user edits one of those and restarts Claude."
+fi
+
+# Ask rules the launcher dropped because an approved project file allows them.
+skipped=$(printf '%s' "${CLAUDE_ASK_SKIPPED:-}" | tr -cd '[:print:]')
+if [ -n "$skipped" ]; then
+  msg="${msg:+$msg
+}Allowed in this project without asking: $skipped"
+  ctx="${ctx:+$ctx
+}The user's approved project settings allow these without a prompt, although they ask everywhere else: $skipped."
 fi
 [ -n "$msg" ] || exit 0
 
