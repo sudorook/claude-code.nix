@@ -20,6 +20,7 @@ Claude Code is configured to sign in with a Claude subscription (Pro/Max).
 | `ask-rules.json`        | commands that always ask; the launcher passes them per project                                    |
 | `settings.json`         | preferences and plugins; goes to `~/.claude/settings.json`                                        |
 | `themes/nightfox.json`  | goes to `~/.claude/themes/nightfox.json`                                                          |
+| `skills/`               | goes to `~/.claude/skills/`: `commit-dates`                                                       |
 | `docs/`                 | reference documentation, listed at the end of this page                                           |
 | `tests/`                | checks for the sandboxes and the policy; run them in a normal terminal                            |
 | `marketplace/`          | goes to `~/.claude/marketplace/`: local plugin marketplace `local-plugins` with the `lsp-servers` plugin |
@@ -60,6 +61,11 @@ reference and `diff` it against `~/.claude/settings.json` to sync changes back.
 
 If your home directory isn't `/home/alice`, edit
 `extraKnownMarketplaces.local-plugins.source.path` in `settings.json`.
+
+Skills in `skills/` go to `~/.claude/skills/` and are invoked by name.
+`/commit-dates <start> [workday] [max N/day]` sets the author and committer
+dates of the commits Claude makes for the rest of the session;
+`/commit-dates off` stops it.
 
 ## 3. First run
 
