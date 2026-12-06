@@ -78,7 +78,9 @@ Deliberate omissions, each for a reason:
   one env per machine.
 - **No private R environment.** The system `rWrapper` already carries
   `languageserver`, `lintr` and `styler`.
-- **No `gh`/`glab`.** Bash has no network (see [Sandboxing](sandbox.md)) and
+- **No `gh`/`glab`.** Bash has no network unless a project is allowed sites (see
+  [Sandboxing](sandbox.md)), and even with `@github` allowed they couldn't sign
+  in: the sandbox hides `~/.config/gh` and your tokens, and
   `allowUnsandboxedCommands: false` removes the escape hatch. CI coverage here
   means _file analysis_: `actionlint`, `zizmor --offline`, `yamllint`, and the
   YAML language server's schema validation.
@@ -93,6 +95,24 @@ To install it for one user only:
 ```
 
 ## What the wrapper does
+
+Before Claude starts, for the project in the current folder:
+
+- `sandbox-guard.sh` builds the `--settings` Claude gets: write protection for
+  the project's git hooks, git config and `.envrc`; the other projects' session
+  folders hidden; the file tools kept inside the project; the ask rules from
+  `ask-rules.json`, minus any an approved project file allows exactly; and the
+  network sites from `~/.claude/allowed-domains.json`, approved project files
+  and presets. It refuses to start Claude if the policy or the ask rules are
+  missing.
+- `project-sources.sh` adds `--setting-sources user` when the project's own
+  settings may not load: they set something unsafe and aren't approved with
+  `claude-approve`. See [Third-party projects](third-party-projects.md).
+- A SessionStart hook (`settings-notice.sh`) reports what happened: rejected or
+  approved project settings, allowed sites, and ask rules a project dropped.
+- `claude-approve` is installed next to `claude`.
+
+The wrapper also:
 
 - Prefixes `PATH` with sandboxed wrappers for every `lspCommands` server (see
   [Language-server sandbox](language-servers.md#language-server-sandbox)), unless `lspSandbox.enable = false`.

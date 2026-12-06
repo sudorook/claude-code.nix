@@ -150,8 +150,9 @@ and `TRUE` with it.
 
 ## What cannot work in the sandbox
 
-Writes are confined to the working directory and the scratchpad, and there is
-no network at all, so these fail by design — don't retry them.
+Writes are confined to the working directory and the scratchpad, and unless a
+project is allowed sites, there is no network at all, so these fail by design —
+don't retry them.
 
 "No network" is `sandbox.network.strictAllowlist: true` with an empty
 `allowedDomains`. Without `strictAllowlist`, a Bash command reaching an
@@ -168,7 +169,9 @@ affected. The failures look like this:
 `gh`/`glab` subcommand, `trivy` (vulnerability DB download),
 `semgrep --config auto` (rule registry), `zizmor` without `--offline`, and
 `claude plugin install` from a remote marketplace. Run those outside the
-sandbox.
+sandbox, or allow the registry for that project (see [Package
+registries](#package-registries)): then package installs work. `gh` and `glab`
+still don't, because the sandbox hides your tokens.
 
 ### Allowing sites in a project
 

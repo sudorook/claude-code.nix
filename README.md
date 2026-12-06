@@ -101,6 +101,11 @@ of the session; `/commit-dates off` stops it.
 
 ## Everyday use
 
+- **Per-project settings**: a project's network sites (`"@rust"`, `"@npm"`, …)
+  and allow rules go in its `.claude/settings.local.json`. Run `claude-approve`
+  there in your own terminal, then restart Claude. See [Third-party
+  projects](docs/third-party-projects.md#approving-a-projects-settings) and
+  [Sandboxing](docs/sandbox.md#allowing-sites-in-a-project).
 - **Sessions start in plan mode** (`permissions.defaultMode: "plan"`). Claude
   reads and explores but doesn't edit. It writes its plan to `.plans/` in the
   project (`plansDirectory`) and asks for approval. When you approve, you choose

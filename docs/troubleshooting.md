@@ -3,6 +3,18 @@
 - **`claude-code` has an unfree license … refusing to evaluate**: your system
   sets `nixpkgs.pkgs` itself, so the module's `allowUnfreePackages` isn't used.
   See [Unfree license](configuration.md#unfree-license).
+- **`claude: the ask rules (…) are missing or not a list of strings; refusing to
+start`**: the launcher couldn't read `ask-rules.json` from the Nix store, so
+  it won't run Claude with no ask rules at all. Rebuild; if it persists, check
+  that `ask-rules.json` is valid JSON and tracked by git (a flake can't see
+  untracked files).
+- **A project's settings are suddenly rejected**: an approved
+  `.claude/settings*.json` changed — a `git pull`, your edit, or a "don't ask
+  again" answer, which Claude Code saves there as an allow rule. Run
+  `claude-approve` in the project again, in your own terminal.
+- **`claude-approve: no terminal to ask on`**: it was run as a `!` command in
+  Claude, which has no terminal. Run it in your own terminal; that's
+  deliberate, so Claude can never answer it.
 - **`Read(!*.env.example)` reported as an invalid rule**: delete that line from
   `~/.claude/settings.json` (and from the copy in this repo). `.env.example` is
   then unreadable, like other `.env.*` files.
@@ -49,7 +61,8 @@ directory`**: the running `claude` predates the wrapper's `CLAUDE_CODE_SHELL`.
   sees. `clang` is on `PATH` so simple files compile, but real projects need a
   `compile_commands.json` — either `cmake -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`,
   or `bear -- make`, or a two-line `compile_flags.txt` for small projects.
-- **`gh`/`glab` are absent on purpose**: Bash has no network, so they could
-  only fail. See [What cannot work in the sandbox](sandbox.md#what-cannot-work-in-the-sandbox).
+- **`gh`/`glab` are absent on purpose**: Bash has no network, and even in a
+  project allowed `@github` they couldn't sign in, because the sandbox hides
+  your tokens. See [What cannot work in the sandbox](sandbox.md#what-cannot-work-in-the-sandbox).
 - Before Claude Code 2.1.280, background subagents can't use the `LSP` tool. The
   main conversation can.

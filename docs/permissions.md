@@ -21,7 +21,8 @@ commands run without asking; everything else asks. On top of that:
   `~/.claude/settings.json`, `settings.local.json`, `approved-settings` and
   `allowed-domains.json`. Changes Claude Code makes itself (`/model`, `/theme`,
   `/config`) still work.
-- **Always asks**, even after a broad allow: `exec`, `bash -c`, `sh -c`,
+- **Always asks**, even after a broad allow, unless an approved project file
+  allows that exact rule (see [Per-project rules](#per-project-rules)): `exec`, `bash -c`, `sh -c`,
   `xargs`, `find -delete/-exec`, `git -C/-c`, discarding git changes,
   network tools (`curl`, `wget`, `ssh`, `scp`, `rsync`), `systemctl`, `docker`,
   `podman`, `home-manager`, and printing the environment. `rm` doesn't ask: the

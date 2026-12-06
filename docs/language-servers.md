@@ -75,14 +75,14 @@ real server through `lsp-sandbox.sh`. Each server gets:
 
 Per-server adjustments, each needed to keep the server working:
 
-| Server             | Adjustment                                                                                                                                                                    |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server             | Adjustment                                                                                                                                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | rust-analyzer      | Private `CARGO_HOME` in its cache; `registry` and `git` from `~/.cargo` and Claude's per-project cargo folder, merged read-only; `config.toml` read-only; `CARGO_TARGET_DIR` in the cache; `CARGO_NET_OFFLINE`. |
-| ruby-lsp           | `<project>/.ruby-lsp` writable (its composed bundle); `GEM_PATH` exported so `bundle check` finds ruby-lsp itself instead of reaching for rubygems.org; `GEM_HOME` read-only. |
-| clangd             | `<project>/.cache/clangd` writable if it exists (background index); `~/.config/clangd` read-only.                                                                             |
-| pyright            | `~/.local/lib/python3*` read-only (user site-packages).                                                                                                                       |
-| R                  | `R_LIBS_USER` read-only.                                                                                                                                                      |
-| taplo, neocmakelsp | Sandboxed only in LSP mode (`taplo lsp`, `neocmakelsp stdio`), so `taplo fmt` etc. still write files.                                                                         |
+| ruby-lsp           | `<project>/.ruby-lsp` writable (its composed bundle); `GEM_PATH` exported so `bundle check` finds ruby-lsp itself instead of reaching for rubygems.org; `GEM_HOME` read-only.                                   |
+| clangd             | `<project>/.cache/clangd` writable if it exists (background index); `~/.config/clangd` read-only.                                                                                                               |
+| pyright            | `~/.local/lib/python3*` read-only (user site-packages).                                                                                                                                                         |
+| R                  | `R_LIBS_USER` read-only.                                                                                                                                                                                        |
+| taplo, neocmakelsp | Sandboxed only in LSP mode (`taplo lsp`, `neocmakelsp stdio`), so `taplo fmt` etc. still write files.                                                                                                           |
 
 What you give up, all of it by design:
 
