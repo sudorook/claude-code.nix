@@ -371,7 +371,7 @@ in {
       type = types.listOf types.str;
       default =
         (lib.mapAttrsToList (_: s: s.command)
-          (lib.importJSON ./marketplace/plugins/lsp-servers/.claude-plugin/plugin.json).lspServers)
+          (lib.importJSON ./config/marketplace/plugins/lsp-servers/.claude-plugin/plugin.json).lspServers)
         ++ [
           "clangd" # clangd-lsp@claude-plugins-official
           "pyright-langserver" # pyright-lsp@claude-plugins-official
@@ -380,7 +380,7 @@ in {
           "typescript-language-server" # typescript-lsp@claude-plugins-official
           "ruby-lsp" # ruby-lsp@claude-plugins-official
         ];
-      defaultText = lib.literalMD "every `command` in `marketplace/.../plugin.json`, plus the official plugins' binaries";
+      defaultText = lib.literalMD "every `command` in `config/marketplace/.../plugin.json`, plus the official plugins' binaries";
       description = "Binaries the build asserts are present on the wrapped PATH.";
     };
   };

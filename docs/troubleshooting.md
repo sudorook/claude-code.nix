@@ -39,8 +39,8 @@ start`**: the launcher couldn't read `ask-rules.json` from the Nix store, so
   shadowed, not mispackaged.
 - **Every Bash command fails with `bwrap: Can't mount on symlink destination
 /nix/store/…`**: an `allowRead` entry goes _through_ a symlink, typically
-  `//run/current-system/sw`. Remove it (see [Sandboxing](sandbox.md)), copy the settings
-  into `~/.claude`, and restart Claude.
+  `//run/current-system/sw`. Remove it from `managed-settings.json` and `config/settings.json` (see
+  [Sandboxing](sandbox.md)), rebuild, run `./install.sh`, and restart Claude.
 - **Bash fails with `execvp /run/current-system/sw/bin/zsh: No such file or
 directory`**: the running `claude` predates the wrapper's `CLAUDE_CODE_SHELL`.
   Rebuild and restart.

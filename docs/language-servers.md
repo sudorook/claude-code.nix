@@ -127,12 +127,12 @@ real sandbox. It needs no restart of Claude: it uses the wrappers of the
 1. Add the server's package to the matching `programs.claude-code.toolSets`
    group (or `extraTools`) and rebuild.
 2. Add an entry under `lspServers` in
-   `marketplace/plugins/lsp-servers/.claude-plugin/plugin.json`, using
+   `config/marketplace/plugins/lsp-servers/.claude-plugin/plugin.json`, using
    the fields `command`, `args`, `extensionToLanguage`. Unknown keys make the
    plugin fail to load. Check that no existing server already claims the
    extensions you are adding.
-3. Copy the file to `~/.claude/marketplace/plugins/lsp-servers/.claude-plugin/`,
-   run `claude plugin validate ~/.claude/marketplace`, and start a new session.
+3. Run `./install.sh` to copy it to `~/.claude/marketplace/`, run
+   `claude plugin validate ~/.claude/marketplace`, and start a new session.
 
 Step 1 is self-checking: `lspCommands` is derived by `importJSON` from this
 `plugin.json`, and the build fails if the named `command` is not on the wrapped

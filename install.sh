@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Copy this repository's user configuration into ~/.claude.
+# Copy this repository's user configuration (config/, laid out like ~/.claude)
+# into ~/.claude.
 #
 #   ./install.sh             install or update. Changes nothing the repo doesn't ship.
 #   ./install.sh --reset     also make ~/.claude's configuration match the repo
@@ -20,12 +21,10 @@
 # else not listed below.
 set -euo pipefail
 
-# What the repo ships. A folder is managed file by file: install adds and
-# updates files in it, and --reset moves out files the repo doesn't have.
-# CLAUDE.md comes from user/CLAUDE.md (a CLAUDE.md at the repo root would be
-# this project's own instructions).
-managed=(settings.json CLAUDE.md themes marketplace skills)
-# Configuration the repo doesn't ship; --reset moves these out.
+# Configuration the repo doesn't ship; --reset moves these out. What it does
+# ship is everything in config/; a folder there is managed file by file:
+# install adds and updates files in it, and --reset moves out files the repo
+# doesn't have.
 extra=(settings.local.json keybindings.json commands agents hooks
   output-styles rules workflows routines)
 
@@ -40,22 +39,19 @@ for a in "$@"; do
 done
 
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+src="$repo/config"
+managed=()
+for e in "$src"/*; do managed+=("${e##*/}"); done
 dest=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 backup="$HOME/.claude-backups/$(date +%Y%m%d-%H%M%S)"
 
-# Stage the files as they should be in ~/.claude.
+# Stage the files as they should be in ~/.claude: config/ as it is, with the
+# marketplace path in settings.json set to this home folder.
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
+cp -R -- "$src/." "$stage/"
 jq --arg m "$dest/marketplace" '.extraKnownMarketplaces.local-plugins.source.path = $m' \
-  "$repo/settings.json" >"$stage/settings.json"
-cp -- "$repo/user/CLAUDE.md" "$stage/CLAUDE.md"
-for d in themes marketplace skills; do
-  if [ -d "$repo/$d" ]; then
-    cp -R -- "$repo/$d" "$stage/$d"
-  else
-    echo "note: the repo has no $d/; leaving ~/.claude/$d as it is" >&2
-  fi
-done
+  "$src/settings.json" >"$stage/settings.json"
 
 # Plan: "copy <path>" (new or changed) and "move <path>" (to the backup).
 plan=()

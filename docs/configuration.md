@@ -149,7 +149,7 @@ The wrapper also:
   `LSP commands not on PATH: …` otherwise. This catches package-attribute vs
   installed-binary mismatches — `dockerfile-language-server` installs
   `docker-langserver`, for instance. `lspCommands` is derived by `importJSON`
-  from `marketplace/.../plugin.json`, so adding a server there extends
+  from `config/marketplace/.../plugin.json`, so adding a server there extends
   the check automatically; the two halves of this repo are coupled by design.
 - Auto-update is already disabled by the nixpkgs package
   (`DISABLE_AUTOUPDATER=1`). Update Claude Code by updating nixpkgs.

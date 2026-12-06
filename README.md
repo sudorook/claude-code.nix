@@ -13,19 +13,20 @@ Claude Code is configured to sign in with a Claude subscription (Pro/Max).
 
 ## Layout
 
-| Path                    | Purpose                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------- |
-| `default.nix`           | NixOS module `programs.claude-code`                                                               |
-| `managed-settings.json` | security policy; the module installs it as `/etc/claude-code/managed-settings.json`               |
-| `settings.json`         | preferences and plugins; goes to `~/.claude/settings.json`                                        |
-| `ask-rules.json`        | commands that always ask; the launcher passes them per project                                    |
-| `themes/nightfox.json`  | goes to `~/.claude/themes/nightfox.json`                                                          |
-| `user/CLAUDE.md`        | instructions for every session (commit style); goes to `~/.claude/CLAUDE.md`                      |
-| `skills/`               | goes to `~/.claude/skills/`: `commit-dates`                                                       |
-| `install.sh`            | copies the files above into `~/.claude`; `--reset` also removes what the repo doesn't ship        |
-| `docs/`                 | reference documentation, listed at the end of this page                                           |
-| `tests/`                | checks for the sandboxes and the policy; run them in a normal terminal                            |
-| `marketplace/`          | goes to `~/.claude/marketplace/`: local plugin marketplace `local-plugins` with the `lsp-servers` plugin |
+| Path                          | Purpose                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------ |
+| `default.nix`                 | NixOS module `programs.claude-code`, with the launcher scripts (`*.sh`) beside it    |
+| `managed-settings.json`       | security policy; the module installs it as `/etc/claude-code/managed-settings.json`  |
+| `ask-rules.json`              | commands that always ask; the launcher passes them per project                       |
+| `config/`                     | everything that goes to `~/.claude/`, laid out the same way:                         |
+| `config/settings.json`        | preferences and plugins                                                              |
+| `config/CLAUDE.md`            | instructions for every session (commit style)                                        |
+| `config/themes/nightfox.json` | the Nightfox theme                                                                   |
+| `config/skills/`              | skills: `commit-dates`                                                               |
+| `config/marketplace/`         | local plugin marketplace `local-plugins` with the `lsp-servers` plugin                      |
+| `install.sh`                  | copies `config/` into `~/.claude`; `--reset` also removes what the repo doesn't ship |
+| `docs/`                       | reference documentation, listed at the end of this page                              |
+| `tests/`                      | checks for the sandboxes and the policy; run them in a normal terminal               |
 
 ## 1. Install the package (NixOS)
 
@@ -66,12 +67,12 @@ marketplace files the repo doesn't have. Restart Claude afterwards.
 
 The files are copied, not symlinked from the Nix store, because Claude Code
 writes to `~/.claude/settings.json` itself (`/model`, `/config`, "don't ask
-again" permission answers, plugin installs). Treat the copy in this repo as the
+again" permission answers, plugin installs). Treat `config/` as the
 reference: `./install.sh --dry-run` shows what has drifted, and a change you want to
 keep goes into the repo first. The marketplace path in `settings.json` is set to
 your home folder on install.
 
-Skills in `skills/` are invoked by name. `/commit-dates <start> [workday] [max N/day]`
+Skills in `config/skills/` are invoked by name. `/commit-dates <start> [workday] [max N/day]`
 sets the author and committer dates of the commits Claude makes for the rest
 of the session; `/commit-dates off` stops it.
 
