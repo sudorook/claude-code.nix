@@ -58,7 +58,8 @@ In your own terminal (Claude's Bash can't write to `~/.claude`):
 
 Every file the script replaces or removes goes to `~/.claude-backups/<date-time>/`
 first. It never touches credentials, transcripts, memory, history, plugin caches,
-`approved-settings` or `allowed-domains.json`. `--reset` moves out user-level
+skills synced from your claude.ai account (`skills/synced/`), hidden files such
+as `skills/.trash`, `approved-settings` or `allowed-domains.json`. `--reset` moves out user-level
 `settings.local.json`, `keybindings.json`, and any `commands`,
 `agents`, `hooks`, `output-styles`, `rules`, `workflows`, `routines`, skills or
 marketplace files the repo doesn't have. Restart Claude afterwards.

@@ -14,8 +14,10 @@
 # to ~/.claude. Restart Claude afterwards.
 #
 # Never touched: credentials, transcripts and memory (projects/), history,
-# sessions, todos, plugin caches (plugins/), ~/.claude/approved-settings,
-# ~/.claude/allowed-domains.json, and anything else not listed below.
+# sessions, todos, plugin caches (plugins/), skills synced from your claude.ai
+# account (skills/synced/), hidden files such as skills/.trash,
+# ~/.claude/approved-settings, ~/.claude/allowed-domains.json, and anything
+# else not listed below.
 set -euo pipefail
 
 # What the repo ships. A folder is managed file by file: install adds and
@@ -67,7 +69,10 @@ if [ "$reset" = 1 ]; then
     while IFS= read -r -d '' f; do
       f=${f#./}
       [ -e "$stage/$m/$f" ] || plan+=("move $m/$f")
-    done < <(cd "$dest/$m" && find . \( -type f -o -type l \) -print0 | sort -z)
+    # Hidden entries (skills/.trash) and synced/ (skills from your claude.ai
+    # account) belong to Claude Code itself, not to this configuration.
+    done < <(cd "$dest/$m" && find . -mindepth 1 \( -name '.*' -o -path ./synced \) -prune -o \
+      \( -type f -o -type l \) -print0 | sort -z)
   done
   for e in "${extra[@]}"; do
     [ -e "$dest/$e" ] || [ -L "$dest/$e" ] && plan+=("move $e")
