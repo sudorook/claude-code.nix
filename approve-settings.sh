@@ -123,6 +123,15 @@ fi
   exit 2
 }
 
+# The answer is read from the terminal, so nothing piped in (and no `!` command
+# in Claude, which has no terminal) can approve.
+if ! { : </dev/tty; } 2>/dev/null; then
+  echo "claude-approve: no terminal to ask on. Run it in your own terminal, not as a ! command in Claude." >&2
+  exit 1
+fi
+# Joins lines with ", ".
+commas() { awk 'NR > 1 { printf ", " } { printf "%s", $0 } END { if (NR) print "" }'; }
+
 # Each file is copied once; what's shown, checked and recorded is that copy, so
 # a change in the meantime can't slip into the approval.
 snap=$(mktemp -d) || exit 1
@@ -138,11 +147,11 @@ for i in "${!files[@]}"; do
   echo
   k=$(forbidden "$snap/$i")
   if [ -n "$k" ]; then
-    echo "!!! Can't be approved, because it sets: $(echo "$k" | tr -cd '[:alnum:]._()*/:~" \n-' | paste -sd', ')"
+    echo "!!! Can't be approved, because it sets: $(echo "$k" | tr -cd '[:alnum:]._()*/:~" \n-' | commas)"
     bad=1
   fi
   skip=$(jq -r --slurpfile a "@ask@" '[.permissions.allow // [] | .[]? | strings] as $al
-    | $a[0] - ($a[0] - $al) | .[]' "$snap/$i" 2>/dev/null | tr -cd '[:print:]\n' | paste -sd'|' | sed 's/|/, /g')
+    | $a[0] - ($a[0] - $al) | .[]' "$snap/$i" 2>/dev/null | tr -cd '[:print:]\n' | commas)
   [ -z "$skip" ] || echo ">>> Claude stops asking before: $skip"
 done
 if [ "$bad" = 1 ]; then
