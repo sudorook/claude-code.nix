@@ -20,6 +20,7 @@ Claude Code is configured to sign in with a Claude subscription (Pro/Max).
 | `ask-rules.json`        | commands that always ask; the launcher passes them per project                                    |
 | `settings.json`         | preferences and plugins; goes to `~/.claude/settings.json`                                        |
 | `themes/nightfox.json`  | goes to `~/.claude/themes/nightfox.json`                                                          |
+| `user/CLAUDE.md`        | instructions for every session (commit style); goes to `~/.claude/CLAUDE.md`                      |
 | `skills/`               | goes to `~/.claude/skills/`: `commit-dates`                                                       |
 | `docs/`                 | reference documentation, listed at the end of this page                                           |
 | `tests/`                | checks for the sandboxes and the policy; run them in a normal terminal                            |
@@ -52,6 +53,8 @@ mkdir -p ~/.claude/themes
 cp settings.json ~/.claude/
 cp themes/nightfox.json ~/.claude/themes/
 cp -rT marketplace ~/.claude/marketplace
+cp user/CLAUDE.md ~/.claude/
+mkdir -p ~/.claude/skills && cp -rT skills ~/.claude/skills
 ```
 
 These files are copied, not symlinked from the Nix store, because Claude Code
