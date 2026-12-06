@@ -80,28 +80,26 @@ if c=$(git -c core.fsmonitor=false rev-parse --path-format=absolute --git-common
   c=$(dirname -- "$c")
   [ "$c" = "$home" ] || dirs+=("$c")
 fi
-files=()
+# paths: every settings file the launcher would look at, present or not, so
+# approvals of deleted files can be dropped too. files: the ones to show.
+paths=() files=()
 for d in "${dirs[@]}"; do
   for f in "$d/.claude/settings.json" "$d/.claude/settings.local.json"; do
-    [ -f "$f" ] && [ -s "$f" ] || continue
     case $f in *$'\n'*) echo "claude-approve: skipping a path with a newline in it" >&2 && continue ;; esac
-    case " ${files[*]-} " in *" $f "*) continue ;; esac
-    files+=("$f")
+    case " ${paths[*]-} " in *" $f "*) continue ;; esac
+    paths+=("$f")
+    [ -f "$f" ] && [ -s "$f" ] && files+=("$f")
   done
 done
-[ "${#files[@]}" -gt 0 ] || {
-  echo "No .claude/settings.json or settings.local.json here or in the folders above."
-  exit 0
-}
 
-# Rewrites the list without this project's files; with -a, adds them as they are now.
+# Rewrites the list without this project's paths; with -a, adds its files as they are now.
 save() {
   mkdir -p -- "$HOME/.claude" || exit 1
   tmp=$(mktemp "$store.XXXXXX") || exit 1
   {
     # Lines are "<64 hex digits>  <path>", so the path starts at column 67.
     if [ -r "$store" ]; then
-      LIST=$(printf '%s\n' "${files[@]}") awk '
+      LIST=$(printf '%s\n' "${paths[@]}") awk '
         BEGIN { n = split(ENVIRON["LIST"], f, "\n"); for (i = 1; i <= n; i++) skip[f[i]] = 1 }
         !(substr($0, 67) in skip)' "$store"
     fi
@@ -113,14 +111,28 @@ save() {
 }
 
 if [ "${1:-}" = --revoke ]; then
+  gone=()
+  if [ -r "$store" ]; then
+    for f in "${paths[@]}"; do
+      if awk -v p="$f" 'substr($0, 67) == p { found = 1 } END { exit !found }' "$store"; then gone+=("$f"); fi
+    done
+  fi
+  if [ "${#gone[@]}" -eq 0 ]; then
+    echo "No approvals for this project."
+    exit 0
+  fi
   save
-  printf 'Revoked: %s\n' "${files[@]}"
+  printf 'Revoked: %s\n' "${gone[@]}"
   echo "Restart Claude for this to take effect."
   exit 0
 fi
 [ $# -eq 0 ] || {
   echo "usage: claude-approve [--revoke | --check FILE]" >&2
   exit 2
+}
+[ "${#files[@]}" -gt 0 ] || {
+  echo "No .claude/settings.json or settings.local.json here or in the folders above."
+  exit 0
 }
 
 # The answer is read from the terminal, so nothing piped in (and no `!` command

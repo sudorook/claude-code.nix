@@ -312,6 +312,11 @@ else
     echo "$bad" >"$f" && approve "$f"
     ! "$bin/claude-approve" --check "$f" && pass "can't approve $bad" || fail "approved $bad"
   done
+  # Revoking still works after the file was deleted.
+  echo '{"permissions": {"allow": ["Bash(curl *)"]}}' >"$f" && approve "$f" && rm -f "$f"
+  (cd "$ah/p" && HOME=$ah "$bin/claude-approve" --revoke >/dev/null)
+  ! grep -qF "  $f" "$ah/.claude/approved-settings" && pass "--revoke drops the approval of a deleted file" ||
+    fail "--revoke left a deleted file's approval in the list"
   g2=$(mktemp) && sed "s|$askf|/nonexistent/ask-rules.json|g" "$guard" >"$g2"
   (cd "$ah/p" && HOME=$ah bash "$g2" >/dev/null 2>&1) && fail "the guard runs without its ask rules" ||
     pass "without its ask rules the guard stops Claude from starting"
