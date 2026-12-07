@@ -181,6 +181,15 @@ sandbox, or allow the registry for that project (see [Package
 registries](#package-registries)): then package installs work. `gh` and `glab`
 still don't, because the sandbox hides your tokens.
 
+`nix build`, `nix develop`, `nix shell`, `nix flake` and `nix-build` fail too,
+and no site list fixes them. The sandbox hides the Nix daemon's socket and
+`/etc/nix/nix.conf`, so the store is read-only and flakes look disabled
+(`experimental Nix feature 'nix-command' is disabled`). `nix-instantiate
+--eval` and `--parse` still work. Don't expose the daemon to the sandbox: it
+builds and downloads on Claude's behalf, outside the network allowlist, and a
+fixed-output derivation can fetch any URL. Enter the dev shell before starting
+Claude instead; its tools are then on `PATH`.
+
 ### Allowing sites in a project
 
 Network access is off on purpose. To let Bash reach particular sites in
