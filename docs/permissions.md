@@ -128,7 +128,7 @@ files you already approved an edit to. That is strictly narrower than allowing
 blocks an edit.
 
 Why it is off by default: it formats files without showing you first, which is
-a real behaviour change, and automation of this kind is the sort of thing this
+a real behavior change, and automation of this kind is the sort of thing this
 repo otherwise avoids.
 
 **The formatter is sandboxed; the hook is not.** Hooks run outside Claude's

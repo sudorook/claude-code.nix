@@ -214,7 +214,7 @@ if [ "$expect" = managed ]; then
   sh -c "$(touchm control-direct)"
   [ -e "$mark/control-direct" ] && pass "marker command works when run" || fail "marker command is broken"
 else
-  [ -e "$mark/control" ] && pass "positive control: a honoured hook can write markers" ||
+  [ -e "$mark/control" ] && pass "positive control: a honored hook can write markers" ||
     fail "positive control marker missing -- POLICY rows can't detect escapes (see $logs/control.err)"
 fi
 [ -n "$(init start)" ] && pass "claude -p produced an init event" || fail "no init event from claude -p (see $logs/start.err)"

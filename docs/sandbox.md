@@ -47,7 +47,7 @@ run. They're harmless; `config/CLAUDE.md` tells Claude to leave them alone and
 not commit them.
 
 This can't live in `settings.json`. Tested on 2.1.331, `sandbox.filesystem.denyWrite`
-honours only exact absolute (`//…`) or `~/` paths: relative paths (`./.envrc`,
+honors only exact absolute (`//…`) or `~/` paths: relative paths (`./.envrc`,
 `.envrc`) and globs (`*`, `**`) are silently ignored. It also only protects
 paths that already exist, since the sandbox enforces it by mounting the path
 read-only. So `claude-sandbox-guard` computes the exact paths from `$PWD` at
@@ -165,7 +165,7 @@ don't retry them.
 "No network" is `sandbox.network.strictAllowlist: true` with an empty
 `allowedDomains`. Without `strictAllowlist`, a Bash command reaching an
 unlisted host makes Claude Code _ask_ you, per host; with it, the request is
-refused outright — stricter and one prompt fewer. It is only honoured from
+refused outright — stricter and one prompt fewer. It is only honored from
 user, managed or `--settings` settings, and while it is on, `allowedDomains`
 entries from a repo's `.claude/settings.json` are ignored, so a cloned project
 can't open the network either (see [Allowing sites in a
@@ -279,7 +279,7 @@ sites such as `github.com`, where that is easier.
 
 ### Not bugs
 
-Two behaviours that look like bugs but aren't:
+Two behaviors that look like bugs but aren't:
 
 - **Blocked paths report `No such file or directory`, not a permission
   error.** Unlisted paths simply aren't mounted into the namespace, so they
