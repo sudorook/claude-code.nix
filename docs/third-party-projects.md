@@ -42,7 +42,10 @@ What an approved file can and can't do:
 
 - **Sandbox settings apply.** Network sites in `sandbox.network.allowedDomains`
   work too: Claude Code ignores a project's own sites while `strictAllowlist` is
-  on, so the launcher passes them in itself.
+  on, so the launcher passes them in itself. A `"*"` there opens the project to
+  every site (see [Opening a project to every
+  site](sandbox.md#opening-a-project-to-every-site)); `claude-approve` warns
+  about it before you approve.
 - **Some keys can never be approved,** because they run commands outside the
   sandbox or weaken it: `env`, `apiKeyHelper`, `statusLine`,
   `subagentStatusLine`, `otelHeadersHelper`, the AWS and GCP credential helpers,

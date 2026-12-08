@@ -209,9 +209,10 @@ with a line listing the allowed sites.
 - A folder covers itself and everything inside it. Keys are absolute paths or
   start with `~/`.
 - Entries are host names, optionally with a leading `*.` (`*.wikimedia.org`) or
-  a port (`example.org:8443`). Anything else, such as a bare `*`, `*.org` or a
-  URL with a path, is ignored with a warning when Claude starts. A broken file
-  allows nothing.
+  a port (`example.org:8443`). A bare `*` opens the project to every site (see
+  [Opening a project to every site](#opening-a-project-to-every-site)).
+  Anything else, such as `*.org` or a URL with a path, is ignored with a
+  warning when Claude starts. A broken file allows nothing.
 - Every other site stays blocked (`strictAllowlist`), and unlisted projects
   keep no network.
 - Only you can change the list. Bash can't write to `~/.claude`, and the policy
@@ -276,6 +277,49 @@ fetched again on every command. Install project packages into the project
 The tradeoff: that project's Bash commands can reach those sites, and malicious
 code in it could use one to send project contents out. Avoid general-purpose
 sites such as `github.com`, where that is easier.
+
+#### Opening a project to every site
+
+For data gathering, where a project needs more sites than anyone would list,
+give it `"*"`:
+
+```json
+{
+  "~/Projects/eda": ["*"]
+}
+```
+
+Restart Claude in the project; the session opens with "Network OPEN in this
+project". Then:
+
+- **Bash reaches any public site over HTTP(S)** (curl, wget, Python, R, git
+  over `https://`). Its traffic goes through a local proxy that the module runs
+  (`claude-code-proxy`, squid on `127.0.0.1:3128`) instead of Claude Code's
+  allowlist, which can't express "every site". `curl` and `wget` still ask
+  each time, as everywhere; approve a `Bash(curl *)` allow rule in the project
+  to stop that (see [Per-project rules](permissions.md#per-project-rules)).
+- **WebFetch and WebSearch stop asking** in the project.
+- **The proxy refuses this machine and private networks**: loopback, `10.x`,
+  `172.16–31.x`, `192.168.x`, link-local (including cloud metadata at
+  `169.254.169.254`), and their IPv6 counterparts. It checks the address a name
+  resolves to, so a public name pointing at `127.0.0.1` is refused too. HTTPS
+  goes only to port 443, plain HTTP to 80, 443 and ports above 1024.
+- **Other traffic still has no network.** SSH, raw TCP and UDP don't go
+  through an HTTP proxy, so `git@github.com:` URLs, `ssh` and database
+  clients fail as before.
+- **The filesystem sandbox is unchanged.** Bash still reads only the project
+  (and the Nix store and the like) and writes only there.
+- `/var/log/claude-code-proxy/access.log` lists every request (readable by
+  root), for review.
+
+The risk is the project's own files: code in the project, or instructions on a
+page Claude reads, can send them anywhere. Open only projects whose contents
+you wouldn't mind leaking, and don't keep credentials in them.
+
+`"*"` works in `~/.claude/allowed-domains.json` and in an approved project file
+(`claude-approve` points it out). An unapproved file can't open itself. Set
+`openNetwork.enable = false` in the module to turn the proxy off; `"*"` is then
+ignored with a warning.
 
 ### Not bugs
 

@@ -29,6 +29,8 @@ import instead.
 | `managedSettings`       | `module/managed-settings.json` | Security policy installed in `/etc/claude-code/`; `null` installs none                                                  |
 | `ignoreProjectSettings` | `false`                        | Never load any project's settings, skills, agents or `CLAUDE.md`                                                        |
 | `networkPresets`        | registries, see below          | Named site groups (`"@rust"`) for [per-project network](sandbox.md#allowing-sites-in-a-project); add your own           |
+| `openNetwork.enable`    | `true`                         | Run the local proxy that lets a project with `"*"` [reach every site](sandbox.md#opening-a-project-to-every-site)       |
+| `openNetwork.port`      | `3128`                         | Its port on `127.0.0.1`                                                                                                 |
 | `lspSandbox.enable`     | `true`                         | Run each `lspCommands` server in its own bubblewrap jail                                                                |
 | `lspSandbox.network`    | `[]`                           | LSP commands allowed network; see the warning in [Language-server sandbox](language-servers.md#language-server-sandbox) |
 
