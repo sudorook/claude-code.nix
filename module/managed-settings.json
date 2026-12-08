@@ -242,6 +242,8 @@
         "//nix/var/nix/profiles",
         "//bin",
         "//usr/bin",
+        "//etc/hosts",
+        "//etc/nsswitch.conf",
         "//tmp/claude-*"
       ],
       "allowManagedReadPathsOnly": true

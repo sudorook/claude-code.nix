@@ -22,8 +22,8 @@ writes asymmetrically by default:
 whole filesystem, and `allowRead` re-opens only what's load-bearing —
 `.` (the working directory), `//nix/store` (every binary and library you
 execute lives there), `//nix/var/nix/profiles`, `//tmp/claude-*` (the
-scratchpad root), `~/.gitconfig` and `~/.config/git`, and `//bin` plus
-`//usr/bin`.
+scratchpad root), `~/.gitconfig` and `~/.config/git`, `//bin` plus
+`//usr/bin`, and `//etc/hosts` plus `//etc/nsswitch.conf`.
 
 Claude Code adds `~/.claude` to the readable set on its own. That would expose
 every other project's transcripts, prompt history, paste cache and backups, so
@@ -111,7 +111,11 @@ broken: `utils` loads via
 installed. `make`, `bear`, `scan-build` and `gdb`'s `run` (which defaults to
 `startup-with-shell on`) fail for the same reason.
 
-There is still no carve-out for `/etc` — verified empty inside the sandbox.
+From `/etc`, only `hosts` and `nsswitch.conf` are visible. Both are symlinks
+into `/nix/store`, so they add nothing newly readable. In a project opened with
+`"*"`, Claude Code sets `HTTP_PROXY=http://localhost:<port>`, and programs that
+resolve names through glibc (Python, pip, R) need those two files to find
+`localhost`. curl resolves it on its own, so it works either way.
 For allowed sites, the wrapper points `SSL_CERT_FILE` at the certificate bundle
 in the Nix store instead, and the sandbox's proxy does the DNS lookups.
 
