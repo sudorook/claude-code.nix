@@ -181,6 +181,10 @@ for i in "${!files[@]}"; do
   skip=$(jq -r --slurpfile a "@ask@" '[.permissions.allow // [] | .[]? | strings] as $al
     | $a[0] - ($a[0] - $al) | .[]' "$snap/$i" 2>/dev/null | tr -cd '[:print:]\n' | commas)
   [ -z "$skip" ] || echo ">>> Claude stops asking before: $skip"
+  if jq -e '.sandbox.network.allowedDomains | if type == "array" then any(. == "*") else . == "*" end' \
+    "$snap/$i" >/dev/null 2>&1; then
+    echo '>>> "*": Bash, WebFetch and WebSearch may reach ANY site from this project.'
+  fi
 done
 if [ "$bad" = 1 ]; then
   echo "Nothing approved. Those settings run commands outside the sandbox, weaken it, or reach beyond the project; remove them first."

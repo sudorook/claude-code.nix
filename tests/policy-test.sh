@@ -257,14 +257,22 @@ guard=$(grep -o '/nix/store/[^ )'\''"]*-claude-sandbox-guard' "$(readlink -f "$(
 if [ -z "$guard" ]; then
   warn "launcher guard not found in the claude wrapper; network checks skipped"
 else
-  nh=$(mktemp -d) && mkdir -p "$nh/.claude" "$nh/listed/sub" "$nh/other"
-  printf '{"~/listed": ["ok.example.org", "*.wild.example.org", "@rust", "@nope", "*", "*.org", "x.org/path", 7]}\n' \
+  nh=$(mktemp -d) && mkdir -p "$nh/.claude" "$nh/listed/sub" "$nh/other" "$nh/open"
+  printf '{"~/listed": ["ok.example.org", "*.wild.example.org", "@rust", "@nope", "*.org", "x.org/path", 7], "~/open": ["*", "ok.example.org"]}\n' \
     >"$nh/.claude/allowed-domains.json"
   sites() { (cd "$nh/$1" && HOME=$nh "$guard" 2>/dev/null | jq -c '.sandbox.network.allowedDomains // []'); }
   [ "$(sites listed/sub)" = '["*.wild.example.org","crates.io","index.crates.io","ok.example.org","static.crates.io"]' ] &&
-    pass "listed project gets its sites, @rust expands, and bad entries (*, *.org, paths, @nope) are dropped" ||
+    pass "listed project gets its sites, @rust expands, and bad entries (*.org, paths, @nope) are dropped" ||
     fail "listed project's sites: $(sites listed/sub)"
   [ "$(sites other)" = '[]' ] && pass "unlisted project gets no sites" || fail "unlisted project got: $(sites other)"
+  # "*" sends Bash through the module's proxy and allows WebFetch/WebSearch.
+  net() { (cd "$nh/$1" && HOME=$nh "$guard" 2>/dev/null | jq -c '[.sandbox.network, .permissions.allow]'); }
+  case $(net open) in
+  '[{"httpProxyPort":'*'},["WebFetch","WebSearch"]]') pass "a project with \"*\" goes through the open-network proxy" ;;
+  *) fail "project with \"*\": $(net open) (is openNetwork.enable off?)" ;;
+  esac
+  [ "$(net listed)" = "$(jq -c '[{allowedDomains: .[0]}, null]' <<<"[$(sites listed)]")" ] &&
+    pass "a project without \"*\" gets neither the proxy nor WebFetch/WebSearch" || fail "listed project: $(net listed)"
   echo '[broken' >"$nh/.claude/allowed-domains.json"
   out=$(cd "$nh/listed" && HOME=$nh "$guard" 2>/dev/null)
   [ "$(jq -c '[.sandbox.network.allowedDomains // [], .permissions.blockFileToolReadsOutsideWorkingDirectories]' <<<"$out")" = '[[],true]' ] &&
@@ -295,6 +303,12 @@ else
   [ "$(check)" = '--setting-sources user|[]' ] && pass "changing an approved file cancels the approval" || fail "changed: $(check)"
   echo '{"apiKeyHelper": "touch /tmp/x"}' >"$f" && approve "$f"
   [ "$(check)" = '--setting-sources user|[]' ] && pass "a file with apiKeyHelper can't be approved" || fail "apiKeyHelper: $(check)"
+  # "*" in a project's own file opens the network only once approved.
+  opened() { (cd "$ah/p" && HOME=$ah "$guard" 2>/dev/null | jq -c '.sandbox.network.httpProxyPort != null'); }
+  echo '{"sandbox": {"network": {"allowedDomains": ["*"]}}}' >"$f"
+  [ "$(opened)" = false ] && pass "an unapproved file's \"*\" opens nothing" || fail "unapproved \"*\" opened the network"
+  approve "$f"
+  [ "$(opened)" = true ] && pass "an approved file's \"*\" opens the network" || fail "approved \"*\" didn't open the network"
 
   # Per-project ask rules: the guard passes ask-rules.json minus exact allows.
   askf=$(grep -o '/nix/store/[^ )'\''"]*-ask-rules.json' "$guard" | head -1)

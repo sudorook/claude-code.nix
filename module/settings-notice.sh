@@ -113,7 +113,12 @@ fi
 # approved project settings.
 sites=$(printf '%s' "${CLAUDE_ALLOWED_DOMAINS:-}" | tr -cd '[:alnum:] .*:-' | tr -s ' ')
 sites=${sites# } sites=${sites% }
-if [ -n "$sites" ]; then
+if [ "$sites" = "*" ]; then
+  msg="${msg:+$msg
+}⚠ Network OPEN in this project: Bash may reach any public site (through the local proxy), and WebFetch and WebSearch don't ask."
+  ctx="${ctx:+$ctx
+}Bash commands may reach any public site over HTTP(S), through a local proxy that blocks private and local addresses. WebFetch and WebSearch are allowed without asking. The user opened this project with \"*\" in ~/.claude/allowed-domains.json or in approved project settings."
+elif [ -n "$sites" ]; then
   msg="${msg:+$msg
 }Network allowed in this project: ${sites// /, }"
   ctx="${ctx:+$ctx

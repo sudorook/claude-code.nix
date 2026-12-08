@@ -17,6 +17,9 @@
 #              Claude Code accepts both only from --settings.
 #   allowedDomains   network sites for this project from ~/.claude/allowed-domains.json
 #              and from project settings files approved with claude-approve.
+#   httpProxyPort    instead of allowedDomains, for a project whose sites include
+#              "*": Bash's traffic goes through the module's local proxy, which
+#              reaches any public site. WebFetch and WebSearch are then allowed too.
 #   ask        the rules in ask-rules.json, minus any rule that an approved project
 #              file lists, exactly, under permissions.allow. Claude asks when any
 #              ask rule matches, whatever allows it, so the launcher drops it here.
@@ -138,8 +141,20 @@ if [ -r "@presets@" ]; then
   cands=$(jq -c --slurpfile p "@presets@" 'map(if type == "string" and startswith("@")
       then ($p[0][.[1:]] // ("unknown preset " + .)) else . end) | flatten' <<<"$cands" 2>/dev/null) || cands='[]'
 fi
+# "*" opens the project to every site, through the module's proxy. Claude Code
+# itself refuses "*" in allowedDomains.
+open=0
+if jq -e 'any(. == "*")' <<<"$cands" >/dev/null 2>&1; then
+  if [ -n "@proxyport@" ]; then
+    open=1
+  else
+    echo 'claude: ignoring network site "*": programs.claude-code.openNetwork.enable is off' >&2
+  fi
+  cands=$(jq -c 'map(select(. != "*"))' <<<"$cands" 2>/dev/null) || cands='[]'
+fi
 host='^(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+(:[0-9]{1,5})?$'
 domains=$(jq -c --arg re "$host" 'map(select(type == "string" and test($re))) | unique' <<<"$cands" 2>/dev/null) || domains='[]'
+[ "$open" = 0 ] || domains='[]'
 jq -r --arg re "$host" '.[] | select(type != "string" or (test($re) | not)) | tojson' <<<"$cands" 2>/dev/null |
   tr -cd '[:print:]\n' | while IFS= read -r b; do
   echo "claude: ignoring network site $b: not a host name" >&2
@@ -148,10 +163,13 @@ done
 list() { jq -cn --args '$ARGS.positional | map("/" + .) | unique' "$@"; }
 jq -cn --argjson w "$(list "${write[@]}")" --argjson r "$(list "${read[@]}")" \
   --arg tmp "/tmp/claude-$UID" --argjson d "$domains" --argjson ask "$ask" --argjson allows "$allows" \
-  '{permissions: {ask: ($ask - $allows), blockFileToolReadsOutsideWorkingDirectories: true,
-      blockReadsExemptPaths: ["/nix/store"], additionalDirectories: [$tmp]},
+  --argjson open "$open" --arg port "@proxyport@" \
+  '{permissions: ({ask: ($ask - $allows), blockFileToolReadsOutsideWorkingDirectories: true,
+      blockReadsExemptPaths: ["/nix/store"], additionalDirectories: [$tmp]}
+      + if $open == 1 then {allow: ["WebFetch", "WebSearch"]} else {} end),
     sandbox: ({filesystem: {denyWrite: $w, denyRead: $r}}
-      + if ($d | length) > 0 then {network: {allowedDomains: $d}} else {} end)}' || {
+      + if $open == 1 then {network: {httpProxyPort: ($port | tonumber)}}
+        elif ($d | length) > 0 then {network: {allowedDomains: $d}} else {} end)}' || {
   # Without this output Claude would run with no ask rules; better not at all.
   echo "claude: couldn't build this project's launch settings; refusing to start" >&2
   exit 1

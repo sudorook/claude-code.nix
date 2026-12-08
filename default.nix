@@ -101,8 +101,14 @@
       policy = lib.optionalString (cfg.managedSettings != null) "1";
       presets = pkgs.writeText "claude-network-presets.json" (builtins.toJSON cfg.networkPresets);
       ask = askRules;
+      proxyport = lib.optionalString cfg.openNetwork.enable (toString cfg.openNetwork.port);
       inherit approve;
     };
+  };
+
+  # The local proxy for projects opened with "*"; see open-proxy.conf.
+  openProxyConf = pkgs.replaceVars ./module/open-proxy.conf {
+    port = toString cfg.openNetwork.port;
   };
 
   # Per-server bubblewrap sandbox for language servers; see lsp-sandbox.sh.
@@ -213,7 +219,7 @@
         --run 'p=$(pwd -P); p="/tmp/claude-$UID/''${p//[^a-zA-Z0-9]/-}"' \
         --run 'export CARGO_HOME="$p/cargo" GOMODCACHE="$p/go-mod" PIP_CACHE_DIR="$p/pip" UV_CACHE_DIR="$p/uv" npm_config_cache="$p/npm"' \
         --run '__claude_guard=$(${sandboxGuard})' \
-        --run 'export CLAUDE_ALLOWED_DOMAINS="$(printf %s "$__claude_guard" | ${pkgs.jq}/bin/jq -r "(.sandbox.network.allowedDomains // []) | join(\" \")" 2>/dev/null)"' \
+        --run 'export CLAUDE_ALLOWED_DOMAINS="$(printf %s "$__claude_guard" | ${pkgs.jq}/bin/jq -r "if .sandbox.network.httpProxyPort then \"*\" else (.sandbox.network.allowedDomains // []) | join(\" \") end" 2>/dev/null)"' \
         --run 'export CLAUDE_ASK_SKIPPED="$(printf %s "$__claude_guard" | ${pkgs.jq}/bin/jq -r --slurpfile a ${askRules} "(\$a[0] - (.permissions.ask // \$a[0])) | join(\", \")" 2>/dev/null)"' \
         --run '__claude_src=$(${projectSources} "$@") || __claude_src="--setting-sources user"' \
         --run 'if [ -n "$__claude_src" ]; then export CLAUDE_IGNORE_PROJECT_SETTINGS=1; else unset CLAUDE_IGNORE_PROJECT_SETTINGS; fi' \
@@ -329,6 +335,24 @@ in {
         add your own names freely.
       '';
     };
+    openNetwork = {
+      enable = mkOption {
+        type = types.bool;
+        default = true;
+        description = ''
+          Run a local proxy (squid, on 127.0.0.1) so a project with "*" among its
+          sites can reach any public site. Bash's traffic in such a project goes
+          through it instead of through Claude Code's allowlist, and WebFetch and
+          WebSearch stop asking. The proxy refuses this machine and private
+          addresses. Other projects are unaffected. When off, "*" is ignored.
+        '';
+      };
+      port = mkOption {
+        type = types.port;
+        default = 3128;
+        description = "Port the open-network proxy listens on, on 127.0.0.1.";
+      };
+    };
     ignoreProjectSettings = mkOption {
       type = types.bool;
       default = false;
@@ -399,6 +423,24 @@ in {
     environment.etc."claude-code/managed-settings.json" = mkIf (cfg.managedSettings != null) {
       text = builtins.toJSON (removeAttrs cfg.managedSettings ["$schema"]);
       mode = "0644";
+    };
+
+    systemd.services.claude-code-proxy = mkIf cfg.openNetwork.enable {
+      description = "Open-network proxy for Claude Code projects marked \"*\"";
+      wantedBy = ["multi-user.target"];
+      after = ["network.target" "nss-lookup.target"];
+      serviceConfig = {
+        ExecStart = "${pkgs.squid}/bin/squid -N -f ${openProxyConf}";
+        Restart = "on-failure";
+        DynamicUser = true;
+        LogsDirectory = "claude-code-proxy";
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateTmp = true;
+        PrivateDevices = true;
+        NoNewPrivileges = true;
+        RestrictAddressFamilies = ["AF_INET" "AF_INET6" "AF_UNIX"];
+      };
     };
   };
 }
