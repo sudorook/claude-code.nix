@@ -24,10 +24,13 @@ commands run without asking; everything else asks. On top of that:
   `/config`) still work.
 - **Always asks**, even after a broad allow, unless an approved project file
   allows that exact rule (see [Per-project rules](#per-project-rules)): `exec`, `bash -c`, `sh -c`,
-  `xargs`, `find -delete/-exec`, `git -C/-c`, discarding git changes,
+  `xargs`, `find -delete/-exec`, `git -c`, discarding git changes,
   network tools (`curl`, `wget`, `ssh`, `scp`, `rsync`), `systemctl`, `docker`,
-  `podman`, `home-manager`, and printing the environment. `rm` doesn't ask: the
-  sandbox already limits it to the project and `/tmp/claude-$UID`.
+  `podman`, `home-manager`, and printing the environment. `git -C <dir>` is
+  treated like plain `git`: the deny and ask rules for git are repeated with
+  `git -C *` in front, since `git -C . push` doesn't start with `git push`.
+  `rm` doesn't ask: the sandbox already limits it to the project and
+  `/tmp/claude-$UID`.
 - **Allowed**: the scratchpad root (`/tmp/claude-<uid>`) is an extra working
   directory, and edits under it don't ask. Deliberately _not_ all of `/tmp`,
   so Claude can't read or write other processes' temp files.
