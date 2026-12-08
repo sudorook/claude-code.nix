@@ -4,7 +4,7 @@
 # Claude settings, so nothing a repository configures goes unnoticed.
 #
 # The wrapper decides before launch (project-sources.sh). If the project sets
-# anything the managed policy can't neutralise, its configuration is rejected as
+# anything the managed policy can't neutralize, its configuration is rejected as
 # a whole (CLAUDE_IGNORE_PROJECT_SETTINGS=1) and listed here. Otherwise it loads,
 # and this reports which keys the policy overrides. Keys that turn up in effect
 # although they should have been rejected are flagged loudest.
@@ -23,10 +23,10 @@ fi
 short() { case $1 in "$HOME"/*) printf '~/%s' "${1#"$HOME"/}" ;; *) printf '%s' "$1" ;; esac }
 clean() { tr -cd '[:alnum:] ._()\n-'; }
 
-# Neutralised by the managed policy.
+# Neutralized by the managed policy.
 overridden=" sandbox.enabled sandbox.allowUnsandboxedCommands sandbox.failIfUnavailable
   sandbox.network.strictAllowlist hooks permissions.defaultMode "
-# Not neutralised: should have been rejected at launch.
+# Not neutralized: should have been rejected at launch.
 dangerous=" env apiKeyHelper statusLine subagentStatusLine otelHeadersHelper awsAuthRefresh
   awsCredentialExport gcpAuthRefresh fileSuggestion sandbox permissions.additionalDirectories
   enabledMcpjsonServers enableAllProjectMcpServers "

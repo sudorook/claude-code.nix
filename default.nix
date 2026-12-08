@@ -360,7 +360,7 @@ in {
         Always start Claude with `--setting-sources user`, ignoring every
         project's settings, skills, commands, agents and CLAUDE.md. By default
         that happens only for projects whose settings contain keys the managed
-        policy can't neutralise (see project-sources.sh).
+        policy can't neutralize (see project-sources.sh).
       '';
     };
     lspSandbox = {

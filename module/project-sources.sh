@@ -8,7 +8,7 @@
 # switch exists. Elsewhere the repository's value applies, and lists merge:
 # apiKeyHelper runs a command outside the sandbox, env can set PATH or BASH_ENV
 # for everything Claude starts, sandbox.* can add writable paths or excluded
-# commands. So only keys known to be harmless or neutralised by the policy are
+# commands. So only keys known to be harmless or neutralized by the policy are
 # accepted; any other key, including ones future versions add, rejects the
 # project's configuration as a whole. Unreadable or odd files reject it too.
 # Permission rules from project files apply, so an unapproved file may only add
