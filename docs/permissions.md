@@ -31,6 +31,14 @@ commands run without asking; everything else asks. On top of that:
   `git -C *` in front, since `git -C . push` doesn't start with `git push`.
   `rm` doesn't ask: the sandbox already limits it to the project and
   `/tmp/claude-$UID`.
+- **Allowed**: `git clone`, and git commands that only read: `status`, `log`,
+  `diff`, `show`, `blame`, `grep`, `ls-files`, `rev-parse`, `describe`,
+  `ls-remote`, and the listing forms of `branch`, `tag`, `remote`, `stash`,
+  `worktree` and `config` (`git branch -a`, `git tag -l`, `git config --get`,
+  …), along with `init`, `add` and `commit`. Flags that run another program
+  still ask: `git grep -O`, and `git clone` with `--upload-pack`, `-c`,
+  `--config` or `--template`. Cloning needs the forge among the project's
+  sites (`"@github"`) and works only over `https://`.
 - **Allowed**: the scratchpad root (`/tmp/claude-<uid>`) is an extra working
   directory, and edits under it don't ask. Deliberately _not_ all of `/tmp`,
   so Claude can't read or write other processes' temp files.
