@@ -124,6 +124,19 @@ of the session; `/commit-dates off` stops it.
   from the shell.
 - Add `.plans/` to your global gitignore if you don't want plans committed.
 
+### What a change needs
+
+| You change                                                                                                                                                    | Then                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Anything in `module/` (policy, ask rules, launcher scripts, proxy), the module's options (`tools`, `networkPresets`, `openNetwork`, …), Claude Code's version | `sudo nixos-rebuild switch`, then restart Claude |
+| Anything in `config/` (`settings.json`, `CLAUDE.md`, themes, skills, the marketplace)                                                                         | `./install.sh`, then restart Claude              |
+| `~/.claude/allowed-domains.json`, a project's `.claude/settings*.json` or `CLAUDE.md`, `claude-approve` or `claude-approve --revoke`                          | restart Claude in that project                   |
+| `/model`, `/theme`, `/color`, `/permissions`, a "don't ask again" answer                                                                                      | nothing: it applies at once                      |
+
+Project settings are checked only when Claude starts. Claude Code may pick up
+a change made during a session (an edit, a `git pull`) without that check, so
+restart Claude after one.
+
 ## More documentation
 
 | Page                                                 | Contents                                                                                                          |
