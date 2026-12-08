@@ -19,24 +19,45 @@ writes asymmetrically by default:
   to the _command_, not the path.
 
 `sandbox.filesystem` inverts the read default: `denyRead: ["/"]` blocks the
-whole filesystem, and `allowRead` re-opens only what's load-bearing —
-`.` (the working directory), `//nix/store` (every binary and library you
-execute lives there), `//nix/var/nix/profiles`, `//tmp/claude-*` (the
-scratchpad root), `~/.gitconfig` and `~/.config/git`, `//bin` plus
-`//usr/bin`, and `//etc/hosts` plus `//etc/nsswitch.conf`.
+whole filesystem, and `allowRead` re-opens only what's load-bearing:
+
+| `allowRead` path                     | Why                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------- |
+| `.`                                  | the working directory                                                 |
+| `//nix/store`                        | every binary and library you run lives there                          |
+| `//nix/var/nix/profiles`             | the system profile, in place of `/run/current-system` (see below)     |
+| `//tmp/claude-*`                     | the scratchpad root                                                   |
+| `~/.gitconfig`, `~/.config/git`      | your git identity and settings                                        |
+| `//bin`, `//usr/bin`                 | `/bin/sh` and `/usr/bin/env`, for `system()` and shebangs (see below) |
+| `//etc/hosts`, `//etc/nsswitch.conf` | resolving `localhost` (see below)                                     |
 
 Claude Code adds `~/.claude` to the readable set on its own. That would expose
 every other project's transcripts, prompt history, paste cache and backups, so
-`denyRead` also lists `~/.claude/projects`, `history.jsonl`, `paste-cache`,
-`backups`, `ssh`, `sessions` and `telemetry`. `shell-snapshots` and
-`session-env` must stay readable: Bash sources them on startup.
+`denyRead` hides these again:
 
-The wrapper also write-protects the current project's `.git/hooks`,
-`.git/config`, `config.worktree`, any in-tree `core.hooksPath` and `.envrc`.
-All of these run code _outside_ the sandbox later — a hook or
-`core.fsmonitor` on your next `git` command, `.envrc` on `cd` (direnv's
-`allow` check limits that one). `git add`/`commit` are unaffected; they only
-write objects and the index.
+- `~/.claude/projects`
+- `~/.claude/history.jsonl`
+- `~/.claude/paste-cache`
+- `~/.claude/backups`
+- `~/.claude/ssh`
+- `~/.claude/sessions`
+- `~/.claude/telemetry`
+
+`shell-snapshots` and `session-env` must stay readable: Bash sources them on
+startup.
+
+The wrapper also write-protects these paths in the current project, because
+each one runs code _outside_ the sandbox later:
+
+| Path                             | Runs code when                                         |
+| -------------------------------- | ------------------------------------------------------ |
+| `.git/hooks`                     | your next `git` command                                |
+| `.git/config`, `config.worktree` | your next `git` command (`core.fsmonitor`, aliases, …) |
+| an in-tree `core.hooksPath`      | your next `git` command                                |
+| `.envrc`                         | you `cd` in (direnv's `allow` check limits this one)   |
+
+`git add` and `git commit` are unaffected; they only write objects and the
+index.
 
 Claude Code's sandbox protects a fixed set of paths in the working directory
 the same way, by mounting `/dev/null` over them: shell startup files
@@ -163,8 +184,8 @@ and `TRUE` with it.
 ## What cannot work in the sandbox
 
 Writes are confined to the working directory and the scratchpad, and unless a
-project is allowed sites, there is no network at all, so these fail by design —
-don't retry them.
+project is allowed sites, there is no network at all, so the commands below
+fail by design. Don't retry them.
 
 "No network" is `sandbox.network.strictAllowlist: true` with an empty
 `allowedDomains`. Without `strictAllowlist`, a Bash command reaching an
@@ -174,19 +195,17 @@ user, managed or `--settings` settings, and while it is on, `allowedDomains`
 entries from a repo's `.claude/settings.json` are ignored, so a cloned project
 can't open the network either (see [Allowing sites in a
 project](#allowing-sites-in-a-project)). In-process tools (WebFetch, WebSearch) are not
-affected. The failures look like this:
+affected.
 
-`npm install`/`ci`, `yarn`, `pnpm install`, `bundle install`, `gem install`,
-`cargo fetch`/`add`/`install`/`update`, `pip install`, `uv sync`, every
-`gh`/`glab` subcommand, `trivy` (vulnerability DB download),
-`semgrep --config auto` (rule registry), `zizmor` without `--offline`, and
-`claude plugin install` from a remote marketplace. Run those outside the
-sandbox, or allow the registry for that project (see [Package
-registries](#package-registries)): then package installs work. `gh` and `glab`
-still don't, because the sandbox hides your tokens.
+| Fails                                                                                                                                   | Fix                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `npm install`/`ci`, `yarn`, `pnpm install`, `bundle install`, `gem install`, `cargo fetch/add/install/update`, `pip install`, `uv sync` | allow the registry for the project (see [Package registries](#package-registries))  |
+| `trivy` (vulnerability DB), `semgrep --config auto` (rule registry), `zizmor` without `--offline`                                       | allow their sites, or run them outside Claude                                       |
+| `claude plugin install` from a remote marketplace                                                                                       | run it outside Claude                                                               |
+| every `gh` and `glab` subcommand                                                                                                        | run them outside Claude: even with the forge allowed, the sandbox hides your tokens |
+| `nix build`, `nix develop`, `nix shell`, `nix flake`, `nix-build`                                                                       | enter the dev shell before starting Claude (see below)                              |
 
-`nix build`, `nix develop`, `nix shell`, `nix flake` and `nix-build` fail too,
-and no site list fixes them. The sandbox hides the Nix daemon's socket and
+No site list fixes the Nix commands. The sandbox hides the Nix daemon's socket and
 `/etc/nix/nix.conf`, so the store is read-only and flakes look disabled
 (`experimental Nix feature 'nix-command' is disabled`). `nix-instantiate
 --eval` and `--parse` still work. Don't expose the daemon to the sandbox: it

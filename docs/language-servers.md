@@ -22,14 +22,21 @@ on `.ts`/`.js`, `ruff server` with `pyright-lsp` on `.py`, and
 as CLI tools. If you verify that Claude Code tolerates multiple servers per
 extension, `ruff server` is the first one worth adding back.
 
-Linters that arrive as _automatic diagnostics_ do so through a server's native
-integration rather than their own entry: `bash-language-server` shells out to
-`shellcheck`, `ruby-lsp` integrates `rubocop`, `rust-analyzer` can run `clippy`
-(set `rust-analyzer.check.command`), `r-languageserver` uses `lintr`, and
-`clangd` runs `clang-tidy` when passed `--clang-tidy`. The rest — `yamllint`,
-`actionlint`, `selene`, `cppcheck`, `statix`, `deadnix` — are CLI-only, because
-the plugin schema cannot pass a server the `initializationOptions` that a
-generic linter bridge such as `diagnostic-languageserver` needs.
+Some linters arrive as _automatic diagnostics_, through a server's native
+integration rather than an entry of their own:
+
+| Linter       | Through                                                 |
+| ------------ | ------------------------------------------------------- |
+| `shellcheck` | `bash-language-server`                                  |
+| `rubocop`    | `ruby-lsp`                                              |
+| `clippy`     | `rust-analyzer`, with `rust-analyzer.check.command` set |
+| `lintr`      | `r-languageserver`                                      |
+| `clang-tidy` | `clangd`, when passed `--clang-tidy`                    |
+
+The rest (`yamllint`, `actionlint`, `selene`, `cppcheck`, `statix`, `deadnix`)
+are CLI-only, because the plugin schema can't pass a server the
+`initializationOptions` that a generic linter bridge such as
+`diagnostic-languageserver` needs.
 
 **Dockerfile support is provisional.** `extensionToLanguage` keys are
 _extensions_, and real Dockerfiles are named `Dockerfile` or `Containerfile` —

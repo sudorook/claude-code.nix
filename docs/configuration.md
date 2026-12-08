@@ -126,26 +126,7 @@ The wrapper also:
   this also means anything earlier on `PATH` wins — including
   `~/.npm/bin`, `~/.cargo/bin` and `~/.local/share/gem/*/bin`, which sit far
   ahead of the appended tools. See [Troubleshooting](troubleshooting.md).
-- Sets `RUST_SRC_PATH` (only if unset) so rust-analyzer finds the std sources.
-- Sets `SSL_CERT_FILE` and `NIX_SSL_CERT_FILE` to the store path of the system's
-  certificate bundle (falling back to `pkgs.cacert`). The sandbox hides
-  `/etc/ssl`, so HTTPS to [allowed sites](sandbox.md#allowing-sites-in-a-project)
-  would otherwise fail certificate checks.
-- Sets `TZ` (only if unset) from `/etc/localtime`, and `TZDIR` to timezone data in
-  the Nix store. The sandbox hides `/etc`, so commits would otherwise be in UTC.
-- Redirects `XDG_CACHE_HOME` and `GEM_SPEC_CACHE` to `/tmp/claude-$UID/cache`.
-  That path is both readable and writable inside the Bash sandbox, so tools
-  that insist on a writable cache work without widening the sandbox policy.
-  The directory is created mode 700, and `claude` refuses to start if
-  `/tmp/claude-$UID` or the cache belongs to another user (`/tmp` is
-  world-writable, so another account could pre-create it).
-- Points the package managers' download caches (`CARGO_HOME`, `GOMODCACHE`,
-  `PIP_CACHE_DIR`, `UV_CACHE_DIR`, `npm_config_cache`) at Claude's own folder
-  for the project, `/tmp/claude-$UID/<project path with dashes>`. Bash can't
-  read `~/.cargo` and the like anyway. Keeping downloads per project means one
-  project's build scripts can't tamper with packages another project uses: the
-  launcher hides other projects' folders from Bash. rust-analyzer sees these
-  crates as well as `~/.cargo`'s.
+- Sets the environment variables in the table below.
 - Asserts at build time that every `command` named by an enabled LSP plugin
   resolves on the wrapped `PATH`, failing the rebuild with
   `LSP commands not on PATH: …` otherwise. This catches package-attribute vs
@@ -158,6 +139,29 @@ The wrapper also:
 - `bubblewrap` is _not_ in `tools`: nixpkgs' `claude-code` already adds it with
   `--prefix`, along with `ripgrep`, `procps` and `socat`, and `--prefix` beats
   this module's `--suffix`.
+
+### Environment variables
+
+The sandbox hides `/etc` and your home folder, so the wrapper points tools at
+paths Bash can use:
+
+| Variable                                                                        | Set to                                                              | Why                                                                                                                     |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `CLAUDE_CODE_SHELL` (if unset)                                                  | the `shell` option                                                  | `$SHELL` is under `/run/current-system`, which the sandbox can't show                                                   |
+| `RUST_SRC_PATH` (if unset)                                                      | the Rust std sources                                                | rust-analyzer needs them                                                                                                |
+| `SSL_CERT_FILE`, `NIX_SSL_CERT_FILE`                                            | the system's certificate bundle in the Nix store (or `pkgs.cacert`) | `/etc/ssl` is hidden, so HTTPS to [allowed sites](sandbox.md#allowing-sites-in-a-project) would fail certificate checks |
+| `TZ` (if unset), `TZDIR`                                                        | your zone from `/etc/localtime`; timezone data in the store         | otherwise commits are in UTC                                                                                            |
+| `XDG_CACHE_HOME`, `GEM_SPEC_CACHE`                                              | `/tmp/claude-$UID/cache`                                            | tools that insist on a writable cache work without widening the sandbox                                                 |
+| `CARGO_HOME`, `GOMODCACHE`, `PIP_CACHE_DIR`, `UV_CACHE_DIR`, `npm_config_cache` | `/tmp/claude-$UID/<project path with dashes>`                       | downloads are kept per project, so one project's build scripts can't tamper with packages another uses                  |
+
+Notes:
+
+- `/tmp/claude-$UID` and the cache are created mode 700, and `claude` refuses
+  to start if either belongs to another user (`/tmp` is world-writable, so
+  another account could pre-create them).
+- The launcher hides other projects' download folders from Bash. Bash can't
+  read `~/.cargo` and the like anyway. rust-analyzer sees the per-project
+  crates as well as `~/.cargo`'s.
 
 ## Theme
 

@@ -47,11 +47,13 @@ What an approved file can and can't do:
   site](sandbox.md#opening-a-project-to-every-site)); `claude-approve` warns
   about it before you approve.
 - **Some keys can never be approved,** because they run commands outside the
-  sandbox or weaken it: `env`, `apiKeyHelper`, `statusLine`,
-  `subagentStatusLine`, `otelHeadersHelper`, the AWS and GCP credential helpers,
-  `fileSuggestion`, `sandbox.excludedCommands`,
-  `sandbox.enableWeakerNestedSandbox`, and any `sandbox.network` setting other
-  than `allowedDomains`. `claude-approve` refuses a file that sets one.
+  sandbox or weaken it. `claude-approve` refuses a file that sets one:
+  - `env`
+  - `apiKeyHelper`, `otelHeadersHelper`, and the AWS and GCP credential
+    helpers (`awsAuthRefresh`, `awsCredentialExport`, `gcpAuthRefresh`)
+  - `statusLine`, `subagentStatusLine`, `fileSuggestion`
+  - `sandbox.excludedCommands`, `sandbox.enableWeakerNestedSandbox`
+  - any `sandbox.network` setting other than `allowedDomains`
 - **Permission rules apply,** and an allow rule that matches an ask rule
   exactly stops that prompt in the project (see [Per-project
   rules](permissions.md#per-project-rules)). Rules that reach beyond the

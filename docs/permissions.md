@@ -1,66 +1,100 @@
 # Permission policy (`module/managed-settings.json`)
 
 Edit `module/managed-settings.json` (deny and allow rules) or
-`module/ask-rules.json` (ask
-rules) and rebuild. The deny rules apply everywhere, and nothing can lift them.
+`module/ask-rules.json` (ask rules) and
+rebuild. The deny rules apply everywhere, and nothing can lift them.
 The ask rules are passed to Claude by the launcher, so a project can drop
 individual ones; see [Per-project rules](#per-project-rules).
 
 Claude Code's defaults apply: file reads in the project and read-only shell
-commands run without asking; everything else asks. On top of that:
+commands run without asking; everything else asks. On top of that, three lists.
+Precedence is deny > ask > allow, across every settings file.
 
-- **Denied** (in every mode, no prompt): privilege escalation (`sudo`, `su`,
-  `doas`, `pkexec`, `run0`), disk tools (`dd`, `mkfs*`, `wipefs`, `shred`,
-  `zfs`, `zpool`, `cryptsetup`), git commands that publish or lose work
-  (`git push`, `git reset --hard`, `git clean`), system changes
-  (`nixos-rebuild`, `nix-env`, `nix profile`, `nix-channel`, garbage collection,
-  `reboot`/`poweroff`/ `shutdown`/`halt`), `--privileged`, and commands that
-  touch credential files or environment dumps. Reading `.env` files is denied as
-  well (`.env.example` is meant to stay readable, see [Troubleshooting](troubleshooting.md)), as is
-  reading `~/.claude/.credentials.json` and the OpenCode `auth.json`. Claude's
-  file tools can't edit the files that grant it permissions or network sites:
-  `~/.claude/settings.json`, `settings.local.json`, `approved-settings` and
-  `allowed-domains.json`. Changes Claude Code makes itself (`/model`, `/theme`,
-  `/config`) still work.
-- **Always asks**, even after a broad allow, unless an approved project file
-  allows that exact rule (see [Per-project rules](#per-project-rules)): `exec`, `bash -c`, `sh -c`,
-  `xargs`, `find -delete/-exec`, `git -c`, discarding git changes,
-  rewriting git history (`git filter-repo`, `git filter-branch`; filter-repo
-  expires the reflog, so its result is hard to undo), network tools (`curl`, `wget`, `ssh`, `scp`, `rsync`), `systemctl`, `docker`,
-  `podman`, `home-manager`, and printing the environment. `git -C <dir>` is
-  treated like plain `git`: the deny and ask rules for git are repeated with
-  `git -C *` in front, since `git -C . push` doesn't start with `git push`.
-  `rm` doesn't ask: the sandbox already limits it to the project and
-  `/tmp/claude-$UID`.
-- **Allowed**: `git clone`, and git commands that only read: `status`, `log`,
-  `diff`, `show`, `blame`, `grep`, `ls-files`, `rev-parse`, `describe`,
-  `ls-remote`, and the listing forms of `branch`, `tag`, `remote`, `stash`,
-  `worktree` and `config` (`git branch -a`, `git tag -l`, `git config --get`,
-  …), along with `init`, `add` and `commit`. Flags that run another program
-  still ask: `git grep -O`, and `git clone` with `--upload-pack`, `-c`,
-  `--config` or `--template`. Cloning needs the forge among the project's
-  sites (`"@github"`) and works only over `https://`.
-- **Allowed**: the scratchpad root (`/tmp/claude-<uid>`) is an extra working
-  directory, and edits under it don't ask. Deliberately _not_ all of `/tmp`,
-  so Claude can't read or write other processes' temp files.
-- **Allowed**: analyzers and formatters, including the ones that rewrite files —
-  `shellcheck`, `ruff check`, `ruff format`, `ty check`, `mypy`, `clang-tidy`,
-  `clang-format`, `cppcheck`, `scan-build`, `cargo clippy`, `cargo fmt`,
-  `rustfmt`, `selene`, `stylua`, `statix check/fix`, `deadnix`, `alejandra`,
-  `biome check/lint/format/ci`, `prettier`, `tsc --noEmit`, `rubocop`, `r-lint`,
-  `air format`, `taplo check/lint/fmt`, `yamllint`, `yamlfmt`, `actionlint`,
-  `hadolint`, `shfmt`, `gersemi`, `typos` and `gitleaks detect --no-git`. Their
-  fix and write flags (`--fix`, `--write`, `-i`, `rubocop -a`) don't ask either.
-  The sandbox already limits what they can write to the project, and Git shows
-  what they changed.
+## Denied
+
+In every mode, with no prompt. Nothing can lift these.
+
+| Kind                      | Rules                                                                                                                                                                                                                                                                       |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Privilege escalation      | `sudo`, `su`, `doas`, `pkexec`, `run0`                                                                                                                                                                                                                                      |
+| Disk tools                | `dd`, `mkfs*`, `wipefs`, `shred`, `zfs`, `zpool`, `cryptsetup`                                                                                                                                                                                                              |
+| Git: publish or lose work | `git push`, `git reset --hard`, `git clean`                                                                                                                                                                                                                                 |
+| System changes            | `nixos-rebuild`, `nix-env`, `nix profile`, `nix-channel`, `nix-collect-garbage`, `nix store gc/delete`, `reboot`, `poweroff`, `shutdown`, `halt`                                                                                                                            |
+| Containers                | any command with `--privileged`                                                                                                                                                                                                                                             |
+| Credentials               | commands that name `.credentials.json`, `auth.json`, `OPENROUTER_API_KEY`, `/proc/*/environ` or OpenCode's data folder                                                                                                                                                      |
+| Reading                   | `.env` and `.env.*` (not `.env.example`, see [Troubleshooting](troubleshooting.md)), `~/.claude/.credentials.json`, OpenCode's `auth.json`, `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.kube`, `~/.docker`, `~/.password-store`, browser profiles, `gh` and `sops` config, keyrings |
+| Editing (file tools)      | the files that grant permissions or sites: `~/.claude/settings.json`, `settings.local.json`, `approved-settings`, `allowed-domains.json`, and the launcher's settings file                                                                                                  |
+| Running                   | `claude-approve`                                                                                                                                                                                                                                                            |
+
+Changes Claude Code makes to its own settings (`/model`, `/theme`, `/config`)
+still work.
+
+## Always asks
+
+Even after a broad allow rule, unless an approved project file allows that
+exact rule (see [Per-project rules](#per-project-rules)).
+
+| Kind                         | Rules                                                                                                                                          |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Running other code           | `exec`, `bash -c`, `sh -c`, `xargs`, `find -exec`, `find -delete`                                                                              |
+| Git config overrides         | `git -c`                                                                                                                                       |
+| Discarding git work          | `git checkout --`, `git restore`, `git stash drop/clear`, `git branch -D`, `git worktree remove`                                               |
+| Rewriting git history        | `git filter-repo`, `git filter-branch` (filter-repo expires the reflog, so its result is hard to undo)                                         |
+| Git flags that run a program | `git grep -O`/`--open-files-in-pager`; `git clone` with `--upload-pack`, `-u`, `-c`, `--config` or `--template`; `git ls-remote --upload-pack` |
+| Network tools                | `curl`, `wget`, `ssh`, `scp`, `rsync`                                                                                                          |
+| System and containers        | `systemctl`, `home-manager`, `docker`, `podman`                                                                                                |
+| Printing the environment     | `printenv`, `export -p`, `declare`                                                                                                             |
+
+`git -C <dir>` counts as plain `git`: the git deny and ask rules are repeated
+with `git -C *` in front, since `git -C . push` doesn't start with `git push`.
+
+`rm` doesn't ask: the sandbox already limits it to the project and
+`/tmp/claude-$UID`.
+
+## Allowed
+
+Run without asking.
+
+| Kind                | Rules                                                                                                                                                                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Git: changes        | `init`, `add`, `commit`, `clone`                                                                                                                                                                                                                                |
+| Git: reading        | `status`, `log`, `diff`, `show`, `blame`, `shortlog`, `describe`, `grep`, `rev-parse`, `rev-list`, `ls-files`, `ls-tree`, `ls-remote`, `cat-file`, `merge-base`, `name-rev`, `for-each-ref`, `check-ignore`, `range-diff`, `count-objects`, `version`, `reflog` |
+| Git: listing forms  | `branch` (bare, `-a`, `-r`, `-v`, `-vv`, `--list`, `--show-current`), `tag` (bare, `-l`, `--list`, `--contains`), `remote` (bare, `-v`, `get-url`, `show`), `stash list/show`, `worktree list`, `submodule status`, `config --get/--get-regexp/--list/-l`       |
+| Python              | `ruff check`, `ruff format`, `ty check`, `mypy`, `pyright`                                                                                                                                                                                                      |
+| C and C++           | `clang-tidy`, `clang-format`, `cppcheck`, `include-what-you-use`, `scan-build`                                                                                                                                                                                  |
+| Rust                | `cargo check`, `cargo clippy`, `cargo fmt`, `cargo tree`, `rustfmt`                                                                                                                                                                                             |
+| Shell               | `shellcheck`, `shfmt`                                                                                                                                                                                                                                           |
+| Lua                 | `selene`, `stylua`                                                                                                                                                                                                                                              |
+| Nix                 | `nix-instantiate`, `statix check/fix`, `deadnix`, `alejandra`                                                                                                                                                                                                   |
+| Web                 | `biome check/lint/format/ci`, `prettier`, `tsc --noEmit`                                                                                                                                                                                                        |
+| Ruby                | `rubocop`, `rbs`, `typeprof`                                                                                                                                                                                                                                    |
+| R                   | `r-lint`, `air format`                                                                                                                                                                                                                                          |
+| Config files and CI | `taplo check/lint/fmt`, `yamllint`, `yamlfmt`, `actionlint`, `zizmor --offline`, `hadolint`, `gersemi`                                                                                                                                                          |
+| Repository checks   | `typos`, `gitleaks detect --no-git`                                                                                                                                                                                                                             |
+| Editor              | `nvim --headless`                                                                                                                                                                                                                                               |
+| Reading files       | anything under `/nix/store`                                                                                                                                                                                                                                     |
+
+Notes on the allowed list:
+
+- **Git flags that run another program still ask** (see the table above), even
+  though the command is allowed.
+- **Cloning needs the forge among the project's sites** (`"@github"`) and works
+  only over `https://`.
+- **Formatters' fix and write flags don't ask either** (`--fix`, `--write`,
+  `-i`, `rubocop -a`). The sandbox limits what they can write to the project,
+  and Git shows what they changed.
+- **The scratchpad root** (`/tmp/claude-<uid>`) is an extra working directory,
+  and edits under it don't ask. Deliberately _not_ all of `/tmp`, so Claude
+  can't read or write other processes' temp files.
+
+## How the rules match
 
 The new rules use the `Bash(cmd:*)` prefix form rather than the older
 `Bash(cmd *)` glob, because `:*` matches both the bare command and the command
 with arguments, while `(cmd *)` requires at least one character after the
 space. Both styles are therefore present in `managed-settings.json`.
 
-Precedence is deny > ask > allow, across every settings file: an ask rule
-anywhere beats an allow rule anywhere. Compound commands (`a && b`) are checked
+An ask rule anywhere beats an allow rule anywhere. Compound commands (`a && b`) are checked
 one subcommand at a time. Run `/permissions` to see the rules in effect.
 
 ## Per-project rules
