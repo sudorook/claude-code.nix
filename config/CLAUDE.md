@@ -25,3 +25,7 @@
 - Don't report, delete, `git add` or commit them. A real file at one of these
   paths, with content and your own user as owner, is different: report it if
   it's unexpected.
+
+# English spelling
+
+For English text, use American spelling, not British.
