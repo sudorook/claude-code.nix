@@ -11,8 +11,8 @@ commands run without asking; everything else asks. On top of that:
 
 - **Denied** (in every mode, no prompt): privilege escalation (`sudo`, `su`,
   `doas`, `pkexec`, `run0`), disk tools (`dd`, `mkfs*`, `wipefs`, `shred`,
-  `zfs`, `zpool`, `cryptsetup`), history rewriting (`git push`,
-  `git reset --hard`, `git clean`, `git filter-*`), system changes
+  `zfs`, `zpool`, `cryptsetup`), git commands that publish or lose work
+  (`git push`, `git reset --hard`, `git clean`), system changes
   (`nixos-rebuild`, `nix-env`, `nix profile`, `nix-channel`, garbage collection,
   `reboot`/`poweroff`/ `shutdown`/`halt`), `--privileged`, and commands that
   touch credential files or environment dumps. Reading `.env` files is denied as
@@ -25,7 +25,8 @@ commands run without asking; everything else asks. On top of that:
 - **Always asks**, even after a broad allow, unless an approved project file
   allows that exact rule (see [Per-project rules](#per-project-rules)): `exec`, `bash -c`, `sh -c`,
   `xargs`, `find -delete/-exec`, `git -c`, discarding git changes,
-  network tools (`curl`, `wget`, `ssh`, `scp`, `rsync`), `systemctl`, `docker`,
+  rewriting git history (`git filter-repo`, `git filter-branch`; filter-repo
+  expires the reflog, so its result is hard to undo), network tools (`curl`, `wget`, `ssh`, `scp`, `rsync`), `systemctl`, `docker`,
   `podman`, `home-manager`, and printing the environment. `git -C <dir>` is
   treated like plain `git`: the deny and ask rules for git are repeated with
   `git -C *` in front, since `git -C . push` doesn't start with `git push`.
