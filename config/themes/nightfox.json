@@ -36,6 +36,7 @@
     "promptBorderShimmer": "#8e8f95",
     "inactiveShimmer": "#8e8f95",
     "selectionBg": "#2b3b51",
+    "composerSidebarBackground": "#2a2d2e",
     "userMessageBackgroundHover": "#38475b",
     "bashMessageBackgroundColor": "#38322d",
     "memoryBackgroundColor": "#293738",
