@@ -24,8 +24,8 @@
       "repo": "anthropics/claude-plugins-official"
     },
     {
-      "source": "directory",
-      "path": "~/.claude/marketplace"
+      "source": "pathPattern",
+      "pathPattern": "^/home/[^/]+/\\.claude/marketplace$"
     },
     {
       "source": "skills-dir"

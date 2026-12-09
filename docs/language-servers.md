@@ -11,7 +11,7 @@ use the `LSP` tool for definitions and references.
 | Lua                                                                    | `lua-lsp@claude-plugins-official`           | `lua-language-server`                                                                                                                                             |
 | JavaScript/TypeScript                                                  | `typescript-lsp@claude-plugins-official`    | `typescript-language-server`                                                                                                                                      |
 | Ruby (`.rb`, `.rake`, `.erb`, `.ru`)                                   | `ruby-lsp@claude-plugins-official`          | `ruby-lsp`                                                                                                                                                        |
-| Bash, Nix, YAML, CMake, TOML, HTML, CSS/SCSS/Less, JSON, R, Dockerfile | `lsp-servers@local-plugins`                        | `bash-language-server`, `nixd`, `yaml-language-server`, `neocmakelsp`, `taplo`, `vscode-{html,css,json}-language-server`, `r-languageserver`, `docker-langserver` |
+| Bash, Nix, YAML, CMake, TOML, HTML, CSS/SCSS/Less, JSON, R, Dockerfile | `lsp-servers@local-plugins`                 | `bash-language-server`, `nixd`, `yaml-language-server`, `neocmakelsp`, `taplo`, `vscode-{html,css,json}-language-server`, `r-languageserver`, `docker-langserver` |
 
 **One server per extension.** `extensionToLanguage` is how a server claims a
 file type, and two servers claiming the same extension risks duplicate or

@@ -50,7 +50,7 @@ backup="$HOME/.claude-backups/$(date +%Y%m%d-%H%M%S)"
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 cp -R -- "$src/." "$stage/"
-jq --arg m "$dest/marketplace" '.extraKnownMarketplaces.local-plugins.source.path = $m' \
+jq --arg m "$dest/marketplace" '.extraKnownMarketplaces["local-plugins"].source.path = $m' \
   "$src/settings.json" >"$stage/settings.json"
 
 # Plan: "copy <path>" (new or changed) and "move <path>" (to the backup).
